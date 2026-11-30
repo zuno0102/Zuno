@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher icon's tile: the same aqua-to-blue as the logo (web/icons, assets/brand). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="#5FF2DA"
+        android:centerColor="#2CC0D6"
+        android:endColor="#4A8DFF"
+        android:type="linear"/>
+</shape>

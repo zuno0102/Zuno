@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:zuno/core/constants/app_constants.dart';
 import 'package:zuno/core/theme/app_colors.dart';
 
 /// The frame of the sign-in, sign-up and reset screens: a band of the brand's deep teal across
-/// the top with the Zuno name and what it is for, and the form's card standing over the band's
+/// the top with the Zuno logo, name and what it is for, and the form's card standing over the band's
 /// lower edge.
 ///
 /// Flat colour blocking rather than decoration: the band is the brand, and the card overlapping
@@ -12,6 +13,10 @@ class AuthBackdrop extends StatelessWidget {
 
   /// The form's card, usually centred and scrollable; it is laid out below the brand line.
   final Widget child;
+
+  /// The logo beside the name: big enough to read the stack, small enough to leave the band to
+  /// the form.
+  static const double _logoSize = 76;
 
   @override
   Widget build(BuildContext context) {
@@ -39,22 +44,36 @@ class AuthBackdrop extends StatelessWidget {
                     constraints: const BoxConstraints(maxWidth: 420),
                     child: SizedBox(
                       width: double.infinity,
-                      child: Column(
+                      child: Row(
                         key: const ValueKey('auth-brand'),
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'Zuno',
-                            style: theme.textTheme.displaySmall?.copyWith(
-                              color: AppColors.onMedia,
-                            ),
+                          Image.asset(
+                            AppConstants.logoAsset,
+                            key: const ValueKey('auth-logo'),
+                            width: _logoSize,
+                            height: _logoSize,
+                            semanticLabel: 'Zuno logo',
                           ),
-                          const SizedBox(height: 4),
-                          Text(
-                            'Book local services, rent for your event and '
-                            'shop from businesses near you.',
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              color: AppColors.onMediaMuted,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Zuno',
+                                  style: theme.textTheme.displaySmall?.copyWith(
+                                    color: AppColors.onMedia,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Book local services, rent for your event and '
+                                  'shop from businesses near you.',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: AppColors.onMediaMuted,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
