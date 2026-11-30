@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Zuno.Rent.Application.Common;
 using Zuno.Rent.Domain.Common;
@@ -53,7 +54,34 @@ public class AuditInterceptor(ICurrentUser currentUser, TimeProvider clock) : Sa
                     entry.Entity.IsDeleted = true;
                     entry.Entity.ModifiedDate = now;
                     entry.Entity.ModifiedBy = userId;
+                    KeepOwnedParts(entry);
                     break;
+            }
+        }
+    }
+
+    /// <summary>
+    /// A removed row's owned parts (an item's cancellation steps, kept in its JSON column) were marked
+    /// deleted with it. The row stays, so they stay too — deleting them would rewrite keys EF does not allow.
+    /// </summary>
+    private static void KeepOwnedParts(EntityEntry owner)
+    {
+        foreach (var navigation in owner.Navigations.Where(n => n.Metadata.TargetEntityType.IsOwned()))
+        {
+            var parts = navigation switch
+            {
+                CollectionEntry collection => collection.CurrentValue?.Cast<object>() ?? [],
+                ReferenceEntry { CurrentValue: { } part } => [part],
+                _ => [],
+            };
+
+            foreach (var part in parts)
+            {
+                var partEntry = owner.Context.Entry(part);
+                if (partEntry.State == EntityState.Deleted)
+                {
+                    partEntry.State = EntityState.Unchanged;
+                }
             }
         }
     }

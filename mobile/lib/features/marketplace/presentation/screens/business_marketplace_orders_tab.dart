@@ -27,7 +27,6 @@ class BusinessMarketplaceOrdersTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(marketplaceSummaryProvider).value;
     final orders = ref.watch(businessMarketplaceOrdersProvider()).value;
     final requests = ref.watch(businessB2BRequestsProvider()).value;
     final categories =
@@ -41,10 +40,22 @@ class BusinessMarketplaceOrdersTab extends ConsumerWidget {
       tabs.putIfAbsent(marketplaceDashboardGroup(category), () => category);
     }
 
+    final options = ref.watch(marketplaceOptionsProvider).value;
+
+    // A tab's number is what waits on the business, as on Service and Rent. Products and B2B: the
+    // orders to confirm, ship or deliver and the requests to answer — not a delivered, closed or
+    // cancelled order or an answered request. Food and Ads take no orders in the app, so nothing
+    // there waits on the business: no number (their status chips inside still count every post).
     int countOf(String group, MarketplaceCategory category) => switch (group) {
-      'Products' => orders?.allCount ?? 0,
-      'B2B' => requests?.allCount ?? 0,
-      _ => summary?.count(categoryId: category.id) ?? 0,
+      'Products' => marketplaceCountToAct(
+        orders?.counts ?? const [],
+        options?.orderStatuses ?? const [],
+      ),
+      'B2B' => marketplaceCountToAct(
+        requests?.counts ?? const [],
+        options?.b2bRequestStatuses ?? const [],
+      ),
+      _ => 0,
     };
 
     return DefaultTabController(

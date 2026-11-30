@@ -25,6 +25,7 @@ Future<ServiceAreaSelection?> showServiceAreaPicker(
   return showModalBottomSheet<ServiceAreaSelection>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _ServiceAreaPickerSheet(
       initialStateIds: initialStateIds,
       initialDistrictIds: initialDistrictIds,

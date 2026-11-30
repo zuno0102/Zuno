@@ -107,7 +107,19 @@ class CustomerProfileTab extends ConsumerWidget {
           ],
         ),
 
-        const _Section(title: 'About Zuno', children: [_AboutText()]),
+        const _Section(
+          title: 'About Zuno',
+          children: [
+            _AboutText(),
+            Padding(
+              padding: EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LicencesLink(),
+              ),
+            ),
+          ],
+        ),
 
         _Section(
           children: [

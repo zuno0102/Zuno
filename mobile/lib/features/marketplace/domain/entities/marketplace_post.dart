@@ -577,6 +577,7 @@ class MarketplaceOption {
     required this.name,
     this.tone,
     this.detail,
+    this.businessActs = false,
   });
 
   final String code;
@@ -585,6 +586,10 @@ class MarketplaceOption {
 
   /// A line under the name, e.g. what "Wholesale only" means.
   final String? detail;
+
+  /// On an order or B2B request status: one here waits on the business (confirm, ship, deliver;
+  /// accept or decline). Set by the server from its buttons table.
+  final bool businessActs;
 }
 
 /// The largest quantity until the server's own number has loaded — `Marketplace:MaxQuantity`.

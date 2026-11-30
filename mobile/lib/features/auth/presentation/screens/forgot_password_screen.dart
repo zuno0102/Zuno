@@ -11,7 +11,10 @@ import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/primary_button.dart';
 
 class ForgotPasswordScreen extends ConsumerStatefulWidget {
-  const ForgotPasswordScreen({super.key});
+  const ForgotPasswordScreen({this.email, super.key});
+
+  /// The email already typed on the sign-in page, so it is not asked for twice; null for none.
+  final String? email;
 
   @override
   ConsumerState<ForgotPasswordScreen> createState() =>
@@ -20,7 +23,7 @@ class ForgotPasswordScreen extends ConsumerStatefulWidget {
 
 class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
+  late final _emailController = TextEditingController(text: widget.email);
   bool _isLoading = false;
   bool _submitted = false;
   String? _errorMessage;

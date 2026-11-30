@@ -422,6 +422,8 @@ class _RentBanners extends ConsumerWidget {
         pushScreen(context, RentalItemScreen(itemId: card.id, preview: card));
     return BannerCarousel(
       pagerKey: const ValueKey('rent-banners'),
+      // Slides on by itself, as the Marketplace banners do.
+      autoAdvance: BannerCarousel.slideEvery,
       slides: [
         for (final card in cards)
           BannerSlide(

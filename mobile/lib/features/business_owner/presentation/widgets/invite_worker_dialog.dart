@@ -23,6 +23,7 @@ Future<void> showInviteWorkerDialog(BuildContext context, {HiringPost? post}) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _InviteWorkerDialog(post: post),
   );
 }

@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Zuno.Marketplace.Application.Common;
 using Zuno.Marketplace.Domain.Entities;
+using Zuno.Marketplace.Domain.Enums;
 
 namespace Zuno.Marketplace.Application.Categories;
 
@@ -32,6 +33,10 @@ public class MarketplaceCatalogHandlers(
     public async Task<MarketplaceOptionsDto> Handle(GetMarketplaceOptionsQuery request, CancellationToken cancellationToken)
     {
         var limits = settings.Value;
+        var businessSteps = (await reference.OrderTransitionsAsync(cancellationToken))
+            .Where(t => t.BusinessMay)
+            .Select(t => t.FromStatus)
+            .ToHashSet();
         var kinds = await dbContext.PostKinds.AsNoTracking()
             .Where(k => k.IsActive)
             .OrderBy(k => k.DisplayOrder)
@@ -57,10 +62,24 @@ public class MarketplaceCatalogHandlers(
             MaxStartDaysAhead = limits.MaxStartDaysAhead,
             TextLimits = MarketplaceTextLimits.ToDto(),
             OrderStatuses = (await reference.OrderStatusesAsync(cancellationToken))
-                .Select(s => new MarketplaceOptionDto { Code = s.Code.ToString(), Name = s.Name, Tone = s.Tone })
+                .Select(s => new MarketplaceOptionDto
+                {
+                    Code = s.Code.ToString(),
+                    Name = s.Name,
+                    Tone = s.Tone,
+                    // From the buttons table: a status the business has a button on is one it must act on.
+                    BusinessActs = businessSteps.Contains(s.Code),
+                })
                 .ToList(),
             B2BRequestStatuses = (await reference.B2BRequestStatusesAsync(cancellationToken))
-                .Select(s => new MarketplaceOptionDto { Code = s.Code.ToString(), Name = s.Name, Tone = s.Tone })
+                .Select(s => new MarketplaceOptionDto
+                {
+                    Code = s.Code.ToString(),
+                    Name = s.Name,
+                    Tone = s.Tone,
+                    // A new request waits for the seller to accept or decline; the others are answered.
+                    BusinessActs = s.Code == MarketplaceB2BRequestStatus.Requested,
+                })
                 .ToList(),
             PaymentMethods = (await reference.PaymentMethodsAsync(cancellationToken))
                 .Select(m => new MarketplaceOptionDto { Code = m.Code.ToString(), Name = m.Name, Detail = m.Detail })

@@ -459,6 +459,7 @@ class MarketplaceOptionModel {
     required this.name,
     this.tone,
     this.detail,
+    this.businessActs,
   });
 
   factory MarketplaceOptionModel.fromJson(Map<String, dynamic> json) =>
@@ -469,8 +470,16 @@ class MarketplaceOptionModel {
   final String? tone;
   final String? detail;
 
-  MarketplaceOption toEntity() =>
-      MarketplaceOption(code: code, name: name, tone: tone, detail: detail);
+  /// Order and B2B request statuses only; null on the other lists.
+  final bool? businessActs;
+
+  MarketplaceOption toEntity() => MarketplaceOption(
+    code: code,
+    name: name,
+    tone: tone,
+    detail: detail,
+    businessActs: businessActs ?? false,
+  );
 }
 
 @JsonSerializable(createToJson: false)

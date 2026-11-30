@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zuno/shared/widgets/app_messages.dart';
 import 'package:zuno/core/theme/app_colors.dart';
 import 'package:zuno/core/ui_config/ui_config.dart';
 import 'package:zuno/core/utils/formatting.dart';
@@ -118,8 +119,15 @@ class _WorkerCard extends ConsumerWidget {
       confirmLabel: 'Remove',
     );
 
-    if (confirmed) {
+    if (!confirmed || !context.mounted) return;
+
+    // Before the await, as the app's messages need: the screen's colours and its messenger.
+    final messenger = AppMessenger.of(context);
+    try {
       await ref.read(businessWorkersProvider.notifier).remove(worker.id);
+      messenger.showSuccess('${worker.workerName} removed from your business.');
+    } catch (e) {
+      messenger.showFailure(e.toString());
     }
   }
 

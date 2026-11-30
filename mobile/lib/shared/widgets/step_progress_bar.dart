@@ -10,8 +10,9 @@ class ProgressStop {
 }
 
 /// Where an order is on its way, left to right, as shops show it: dots joined by a line, filled up
-/// to the step reached, the current one ringed. A journey that ended early ([stoppedAt]) shows a red
-/// dot there and fades the steps it never reached.
+/// to the step reached, the current one ringed. A journey that ended early ([stoppedAt]) is red up to
+/// where it stopped — the steps it did reach too, so a cancelled order reads as cancelled at a
+/// glance, not half done — and fades the steps it never reached.
 class StepProgressBar extends StatelessWidget {
   const StepProgressBar({
     required this.stops,
@@ -34,8 +35,10 @@ class StepProgressBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final done = AppColors.status(StatusTone.success, theme.brightness);
     final stop = AppColors.status(StatusTone.danger, theme.brightness);
+    final done = stoppedAt == null
+        ? AppColors.status(StatusTone.success, theme.brightness)
+        : stop;
     final idle = theme.colorScheme.outlineVariant;
     final last = stoppedAt ?? reached;
 

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:zuno/core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zuno/shared/widgets/app_messages.dart';
 import 'package:zuno/core/utils/formatting.dart';
 import 'package:zuno/core/constants/api_constants.dart';
 import 'package:zuno/features/business_owner/domain/entities/business_service.dart';
@@ -91,10 +92,17 @@ class _ServiceCard extends ConsumerWidget {
       confirmLabel: 'Remove',
     );
 
-    if (confirmed) {
+    if (!confirmed || !context.mounted) return;
+
+    // Before the await, as the app's messages need: the screen's colours and its messenger.
+    final messenger = AppMessenger.of(context);
+    try {
       await ref
           .read(businessServicesProvider.notifier)
           .deleteService(service.id);
+      messenger.showSuccess('${service.name} removed.');
+    } catch (e) {
+      messenger.showFailure(e.toString());
     }
   }
 

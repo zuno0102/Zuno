@@ -7,6 +7,7 @@ import 'package:zuno/core/utils/validators.dart';
 import 'package:zuno/features/auth/domain/entities/user.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
+import 'package:zuno/features/customer/presentation/widgets/customer_location_picker.dart';
 import 'package:zuno/features/marketplace/data/models/marketplace_customer_models.dart';
 import 'package:zuno/features/marketplace/data/models/marketplace_order_models.dart';
 import 'package:zuno/features/marketplace/domain/entities/marketplace_customer.dart';
@@ -466,6 +467,40 @@ void main() {
       await _scrollTo(tester, find.byKey(const ValueKey('marketplace-off_50')));
       expect(find.text('Min 50% off'), findsOneWidget);
       expect(find.text('60% off'), findsOneWidget);
+    });
+
+    testWidgets('a long scroll down offers a way back to the top', (
+      tester,
+    ) async {
+      final repo = _FakeRepo()
+        ..home = MarketplaceHome(
+          sections: [
+            MarketplaceHomeSection(
+              code: 'all',
+              title: 'All products',
+              layout: MarketplaceHomeLayout.grid,
+              items: [
+                for (var i = 0; i < 40; i++) _card('p$i', title: 'Item $i'),
+              ],
+            ),
+          ],
+        );
+      await _pump(tester, const CustomerMarketplaceHomeTab(), repo: repo);
+      BackToTopButton button() =>
+          tester.widget<BackToTopButton>(find.byType(BackToTopButton));
+      ScrollPosition position() =>
+          tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+
+      expect(button().visible, isFalse, reason: 'nothing to return from yet');
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -2000));
+      await tester.pumpAndSettle();
+      expect(button().visible, isTrue);
+
+      await tester.tap(find.byType(BackToTopButton));
+      await tester.pumpAndSettle();
+      expect(position().pixels, 0);
+      expect(button().visible, isFalse);
     });
 
     testWidgets('poster banners move on by themselves, round to the first', (

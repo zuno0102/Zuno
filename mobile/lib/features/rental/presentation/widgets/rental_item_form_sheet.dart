@@ -31,6 +31,7 @@ Future<void> showRentalItemFormSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => RentalItemFormSheet(existing: existing),
   );
 }
@@ -316,6 +317,7 @@ class _RentalItemFormSheetState extends ConsumerState<RentalItemFormSheet> {
     return showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => SafeArea(
         child: ConstrainedBox(
           constraints: BoxConstraints(

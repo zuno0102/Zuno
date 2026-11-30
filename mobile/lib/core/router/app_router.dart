@@ -108,7 +108,9 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/forgot-password',
-        builder: (context, state) => const ForgotPasswordScreen(),
+        builder: (context, state) => ForgotPasswordScreen(
+          email: state.extra is String ? state.extra! as String : null,
+        ),
       ),
       GoRoute(
         path: '/customer',

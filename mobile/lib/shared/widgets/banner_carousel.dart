@@ -37,6 +37,9 @@ class BannerCarousel extends StatefulWidget {
     super.key,
   });
 
+  /// How long each banner stays before the next slides in, on every home that uses one.
+  static const slideEvery = Duration(seconds: 4);
+
   final List<BannerSlide> slides;
   final double height;
 

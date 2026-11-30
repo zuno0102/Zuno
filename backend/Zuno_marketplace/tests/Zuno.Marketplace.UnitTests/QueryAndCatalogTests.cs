@@ -187,6 +187,21 @@ public class QueryAndCatalogTests
     }
 
     [Fact]
+    public async Task Options_MarkTheStatusesThatWaitOnTheBusiness()
+    {
+        using var test = new TestMarketplace();
+
+        var options = await test.CatalogHandlers.Handle(new GetMarketplaceOptionsQuery(), default);
+
+        // From the buttons table: the business confirms, ships and delivers. Paying, the review and
+        // a cancel are the customer's; a delivered, closed or cancelled order needs nothing more.
+        options.OrderStatuses.Where(s => s.BusinessActs == true).Select(s => s.Code)
+            .Should().BeEquivalentTo("Placed", "Confirmed", "Shipped", "OutForDelivery");
+        options.B2BRequestStatuses.Where(s => s.BusinessActs == true).Select(s => s.Code)
+            .Should().Equal("Requested");
+    }
+
+    [Fact]
     public async Task Options_SendTheTextLimitsTheValidatorsCheck()
     {
         using var test = new TestMarketplace();

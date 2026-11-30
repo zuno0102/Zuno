@@ -385,4 +385,11 @@ public class MarketplaceOptionDto
 
     /// <summary>A line under the name; null on a list without one.</summary>
     public string? Detail { get; set; }
+
+    /// <summary>
+    /// On an order or B2B request status: an order here waits on the business (to confirm, ship,
+    /// deliver; to accept or decline). Only these count on the business's tab badge — a delivered,
+    /// closed or cancelled one does not. Null on other lists.
+    /// </summary>
+    public bool? BusinessActs { get; set; }
 }

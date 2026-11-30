@@ -6,6 +6,8 @@ import 'package:zuno/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
 import 'package:zuno/features/customer/presentation/providers/customer_home_location_provider.dart';
 import 'package:zuno/features/customer/presentation/screens/customer_home_header.dart';
+import 'package:zuno/features/customer/presentation/widgets/customer_location_picker.dart'
+    show BackToTopButton;
 import 'package:zuno/features/marketplace/domain/entities/marketplace_customer.dart';
 import 'package:zuno/features/marketplace/domain/entities/marketplace_post.dart';
 import 'package:zuno/features/marketplace/presentation/providers/marketplace_customer_providers.dart';
@@ -36,13 +38,28 @@ class CustomerMarketplaceHomeTab extends ConsumerStatefulWidget {
 class _CustomerMarketplaceHomeTabState
     extends ConsumerState<CustomerMarketplaceHomeTab> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
+  bool _showBackToTop = false;
   String? _keyword;
   String? _categoryId;
+
+  /// About two screens, as on the Service and Rent homes.
+  static const _backToTopAfter = 900.0;
 
   bool get _searching => _keyword != null || _categoryId != null;
 
   @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      final show = _scroll.hasClients && _scroll.offset > _backToTopAfter;
+      if (show != _showBackToTop) setState(() => _showBackToTop = show);
+    });
+  }
+
+  @override
   void dispose() {
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
@@ -75,77 +92,95 @@ class _CustomerMarketplaceHomeTabState
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: _dismissKeyboard,
-      child: RefreshIndicator(
-        onRefresh: _refresh,
-        child: CustomScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          slivers: [
-            SliverToBoxAdapter(
-              child: CustomerHomeHeader(
-                user: auth is AuthAuthenticated ? auth.user : null,
-                location: ref
-                    .watch(customerHomeLocationProvider)
-                    .district
-                    ?.name,
-                trailing: widget.notificationBell,
-              ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: TextField(
-                  key: const ValueKey('marketplace-search'),
-                  controller: _search,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (value) {
-                    _dismissKeyboard();
-                    final words = value.trim();
-                    setState(() => _keyword = words.isEmpty ? null : words);
-                  },
-                  decoration: const InputDecoration(
-                    hintText: 'Search sarees, bananas, biryani…',
-                    prefixIcon: Icon(Icons.search),
-                    isDense: true,
+      child: Stack(
+        children: [
+          RefreshIndicator(
+            onRefresh: _refresh,
+            child: CustomScrollView(
+              controller: _scroll,
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              slivers: [
+                SliverToBoxAdapter(
+                  child: CustomerHomeHeader(
+                    user: auth is AuthAuthenticated ? auth.user : null,
+                    location: ref
+                        .watch(customerHomeLocationProvider)
+                        .district
+                        ?.name,
+                    trailing: widget.notificationBell,
                   ),
                 ),
-              ),
-            ),
-            // The same category squares as the Service and Rent homes; tapping the chosen one again
-            // clears it.
-            if (categories.isNotEmpty)
-              SliverToBoxAdapter(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SectionHeader(title: 'Categories'),
-                    CategoryGrid(
-                      key: const ValueKey('marketplace-categories'),
-                      selectedId: _categoryId,
-                      onSelected: (id) {
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: TextField(
+                      key: const ValueKey('marketplace-search'),
+                      controller: _search,
+                      textInputAction: TextInputAction.search,
+                      onSubmitted: (value) {
                         _dismissKeyboard();
-                        setState(() => _categoryId = id);
+                        final words = value.trim();
+                        setState(() => _keyword = words.isEmpty ? null : words);
                       },
-                      categories: [
-                        for (final c in categories)
-                          CategoryTile(
-                            id: c.id,
-                            label: c.shortName,
-                            icon:
-                                UiIcons.byName(c.iconName) ??
-                                CategoryGrid.iconForCategory(
-                                  iconName: c.iconName,
-                                  name: c.name,
-                                ),
-                          ),
+                      decoration: const InputDecoration(
+                        hintText: 'Search sarees, bananas, biryani…',
+                        prefixIcon: Icon(Icons.search),
+                        isDense: true,
+                      ),
+                    ),
+                  ),
+                ),
+                // The same category squares as the Service and Rent homes; tapping the chosen one again
+                // clears it.
+                if (categories.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SectionHeader(title: 'Categories'),
+                        CategoryGrid(
+                          key: const ValueKey('marketplace-categories'),
+                          selectedId: _categoryId,
+                          onSelected: (id) {
+                            _dismissKeyboard();
+                            setState(() => _categoryId = id);
+                          },
+                          categories: [
+                            for (final c in categories)
+                              CategoryTile(
+                                id: c.id,
+                                label: c.shortName,
+                                icon:
+                                    UiIcons.byName(c.iconName) ??
+                                    CategoryGrid.iconForCategory(
+                                      iconName: c.iconName,
+                                      name: c.name,
+                                    ),
+                              ),
+                          ],
+                        ),
                       ],
                     ),
-                  ],
-                ),
+                  ),
+                if (_searching) ..._results() else ..._home(),
+                const SliverToBoxAdapter(child: SizedBox(height: 32)),
+              ],
+            ),
+          ),
+          // The same way back to the top as the Service and Rent homes: the feed runs long.
+          Positioned(
+            right: 16,
+            bottom: 20,
+            child: BackToTopButton(
+              visible: _showBackToTop,
+              onPressed: () => _scroll.animateTo(
+                0,
+                duration: const Duration(milliseconds: 420),
+                curve: Curves.easeOutCubic,
               ),
-            if (_searching) ..._results() else ..._home(),
-            const SliverToBoxAdapter(child: SizedBox(height: 32)),
-          ],
-        ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -318,9 +353,6 @@ class _CustomerMarketplaceHomeTabState
 class _Banners extends StatelessWidget {
   const _Banners({required this.cards, super.key});
 
-  /// How long each poster stays before the next slides in.
-  static const autoAdvance = Duration(seconds: 4);
-
   final List<MarketplaceCard> cards;
 
   @override
@@ -330,7 +362,7 @@ class _Banners extends StatelessWidget {
     return BannerCarousel(
       pagerKey: const ValueKey('marketplace-banners-pager'),
       height: height,
-      autoAdvance: autoAdvance,
+      autoAdvance: BannerCarousel.slideEvery,
       postersOnly: true,
       slides: [
         for (final card in cards)

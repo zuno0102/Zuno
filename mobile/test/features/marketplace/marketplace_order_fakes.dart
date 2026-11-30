@@ -4,20 +4,37 @@ import 'package:zuno/features/marketplace/domain/entities/marketplace_order.dart
 import 'package:zuno/features/marketplace/domain/entities/marketplace_post.dart';
 import 'package:zuno/features/marketplace/domain/marketplace_order_repository.dart';
 
-/// The order statuses as the server's table names and colours them, in chip order.
+/// The order statuses as the server's table names and colours them, in chip order — and, from its
+/// buttons table, the ones waiting on the business.
 const testOrderStatuses = [
-  MarketplaceOption(code: 'Placed', name: 'New', tone: 'danger'),
+  MarketplaceOption(
+    code: 'Placed',
+    name: 'New',
+    tone: 'danger',
+    businessActs: true,
+  ),
   MarketplaceOption(
     code: 'AwaitingPayment',
     name: 'Awaiting payment',
     tone: 'waiting',
   ),
-  MarketplaceOption(code: 'Confirmed', name: 'Confirmed', tone: 'progress'),
-  MarketplaceOption(code: 'Shipped', name: 'Shipped', tone: 'progress'),
+  MarketplaceOption(
+    code: 'Confirmed',
+    name: 'Confirmed',
+    tone: 'progress',
+    businessActs: true,
+  ),
+  MarketplaceOption(
+    code: 'Shipped',
+    name: 'Shipped',
+    tone: 'progress',
+    businessActs: true,
+  ),
   MarketplaceOption(
     code: 'OutForDelivery',
     name: 'Out for delivery',
     tone: 'progress',
+    businessActs: true,
   ),
   MarketplaceOption(code: 'Delivered', name: 'Delivered', tone: 'success'),
   MarketplaceOption(code: 'Closed', name: 'Closed', tone: 'success'),
@@ -25,7 +42,12 @@ const testOrderStatuses = [
 ];
 
 const testB2BStatuses = [
-  MarketplaceOption(code: 'Requested', name: 'New', tone: 'danger'),
+  MarketplaceOption(
+    code: 'Requested',
+    name: 'New',
+    tone: 'danger',
+    businessActs: true,
+  ),
   MarketplaceOption(code: 'Accepted', name: 'Accepted', tone: 'success'),
   MarketplaceOption(code: 'Declined', name: 'Declined', tone: 'waiting'),
 ];

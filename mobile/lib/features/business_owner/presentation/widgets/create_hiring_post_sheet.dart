@@ -38,6 +38,7 @@ Future<void> showCreateHiringPostSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _CreateHiringPostSheet(post: post, booking: booking),
   );
 }
@@ -217,6 +218,7 @@ class _CreateHiringPostSheetState
     final choice = await showModalBottomSheet<(Booking?,)>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => HiringPostBookingPickerSheet(
         bookings: hireable,
         selectedId: _linkedBooking?.id,

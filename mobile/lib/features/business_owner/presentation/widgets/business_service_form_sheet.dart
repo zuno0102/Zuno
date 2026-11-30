@@ -28,6 +28,7 @@ Future<void> showBusinessServiceFormSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _BusinessServiceFormSheet(existing: existing),
   );
 }

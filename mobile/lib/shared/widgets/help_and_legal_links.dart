@@ -3,7 +3,7 @@ import 'package:zuno/core/router/push_screen.dart';
 import 'package:zuno/shared/legal/help_screen.dart';
 import 'package:zuno/shared/legal/legal_document.dart';
 
-/// One way into Help, the Privacy policy, the Terms of use and the open-source licences.
+/// One way into Help, the Privacy policy and the Terms of use.
 typedef HelpAndLegalLink = ({
   IconData icon,
   String title,
@@ -24,21 +24,47 @@ final List<HelpAndLegalLink> helpAndLegalLinks = [
             : LegalDocumentScreen(doc: doc),
       ),
     ),
-  (
-    icon: Icons.code_rounded,
-    title: 'Open-source licences',
-    open: (context) =>
-        showLicensePage(context: context, applicationName: 'Zuno'),
-  ),
 ];
 
-/// [helpAndLegalLinks] as a card, for the business and worker profiles.
+/// A small "Licences" text link to the open-source licences page.
+///
+/// Not a row among Help and legal — few people look for it — but still in the app: the free
+/// libraries Zuno is built from (MIT, BSD, Apache) ask for their notices to be shown somewhere.
+class LicencesLink extends StatelessWidget {
+  const LicencesLink({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return TextButton(
+      key: const ValueKey('licences-link'),
+      style: TextButton.styleFrom(
+        foregroundColor: theme.colorScheme.onSurfaceVariant,
+        textStyle: theme.textTheme.bodySmall,
+        visualDensity: VisualDensity.compact,
+      ),
+      onPressed: () =>
+          showLicensePage(context: context, applicationName: 'Zuno'),
+      child: const Text('Licences'),
+    );
+  }
+}
+
+/// [helpAndLegalLinks] as a card, for the business and worker profiles, with the small
+/// [LicencesLink] under it.
 class HelpAndLegalLinks extends StatelessWidget {
   const HelpAndLegalLinks({super.key});
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [_card(context, scheme), const LicencesLink()],
+    );
+  }
+
+  Widget _card(BuildContext context, ColorScheme scheme) {
     return Card(
       key: const ValueKey('help-and-legal'),
       margin: EdgeInsets.zero,

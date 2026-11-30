@@ -110,20 +110,29 @@ void main() {
     });
   }
 
-  testWidgets('Help and legal lists help, privacy, terms and licences', (
-    tester,
-  ) async {
+  testWidgets('the licences are a small link under About Zuno', (tester) async {
+    await pump(tester);
+
+    final link = find.byKey(const ValueKey('licences-link'));
+    await tester.scrollUntilVisible(link, 200);
+    expect(
+      find.descendant(of: link, matching: find.text('Licences')),
+      findsOneWidget,
+    );
+
+    await tester.tap(link);
+    await tester.pumpAndSettle();
+    expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('Help and legal lists help, privacy and terms', (tester) async {
     await pump(tester);
 
     expect(find.text('Help and legal'), findsOneWidget);
-    for (final row in [
-      'Help and support',
-      'Privacy policy',
-      'Terms of use',
-      'Open-source licences',
-    ]) {
+    for (final row in ['Help and support', 'Privacy policy', 'Terms of use']) {
       expect(find.widgetWithText(ListTile, row), findsOneWidget);
     }
+    expect(find.text('Open-source licences'), findsNothing);
 
     await tester.tap(find.text('Privacy policy'));
     await tester.pumpAndSettle();

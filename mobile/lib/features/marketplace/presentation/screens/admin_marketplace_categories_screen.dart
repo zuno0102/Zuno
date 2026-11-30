@@ -57,6 +57,7 @@ Future<void> _showSheet(BuildContext context, Widget sheet) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       showDragHandle: true,
       builder: (_) => sheet,
     );

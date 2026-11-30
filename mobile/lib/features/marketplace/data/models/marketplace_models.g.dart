@@ -255,6 +255,7 @@ MarketplaceOptionModel _$MarketplaceOptionModelFromJson(
   name: json['name'] as String,
   tone: json['tone'] as String?,
   detail: json['detail'] as String?,
+  businessActs: json['businessActs'] as bool?,
 );
 
 MarketplaceOptionsModel _$MarketplaceOptionsModelFromJson(

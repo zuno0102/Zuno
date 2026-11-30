@@ -39,6 +39,7 @@ class ProposeTermsSheet extends StatefulWidget {
   }) => showModalBottomSheet<ProposedTerms>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => ProposeTermsSheet(
       booking: booking,

@@ -476,6 +476,7 @@ Future<MarketplaceVariantEdit?> showMarketplaceVariantSheet(
 }) => showModalBottomSheet<MarketplaceVariantEdit>(
   context: context,
   isScrollControlled: true,
+  useSafeArea: true,
   builder: (_) => _VariantSheet(
     existing: existing,
     startPrice: startPrice,

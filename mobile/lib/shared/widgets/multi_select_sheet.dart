@@ -24,6 +24,7 @@ Future<Set<String>?> showMultiSelectSheet({
   return showModalBottomSheet<Set<String>>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) => _MultiSelectSheet(
       title: title,
       options: options,

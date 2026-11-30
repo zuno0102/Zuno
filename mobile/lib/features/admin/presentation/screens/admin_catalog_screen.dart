@@ -51,6 +51,7 @@ class AdminCatalogScreen extends ConsumerWidget {
   }) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => _CategorySheet(existing: existing),
   );
@@ -130,6 +131,7 @@ class _CategoryCard extends ConsumerWidget {
               onTap: () => showModalBottomSheet<void>(
                 context: context,
                 isScrollControlled: true,
+                useSafeArea: true,
                 showDragHandle: true,
                 builder: (_) => _SubCategorySheet(
                   categoryId: category.id,
@@ -145,6 +147,7 @@ class _CategoryCard extends ConsumerWidget {
                 onPressed: () => showModalBottomSheet<void>(
                   context: context,
                   isScrollControlled: true,
+                  useSafeArea: true,
                   showDragHandle: true,
                   builder: (_) => _SubCategorySheet(categoryId: category.id),
                 ),

@@ -25,6 +25,7 @@ Future<void> showRentalOrderFormSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => const RentalOrderFormSheet(),
     );
 
@@ -480,6 +481,7 @@ Future<void> showAddPiecesSheet(BuildContext context, RentalOrder order) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (_) => AddPiecesSheet(order: order),
     );
 

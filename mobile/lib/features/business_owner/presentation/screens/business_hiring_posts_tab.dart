@@ -144,8 +144,14 @@ class _PostCardState extends ConsumerState<_PostCard> {
     if (shouldDelete != true || !mounted) return;
 
     setState(() => _isDeleting = true);
+    final removed = post.isLapsed()
+        ? 'Hire post removed.'
+        : 'Hire post deleted.';
+    // Taken before the await: once deleted, this card leaves the list and its context goes with it.
+    final messenger = AppMessenger.of(context);
     try {
       await ref.read(businessHiringPostsProvider.notifier).deletePost(post.id);
+      messenger.showSuccess(removed);
     } catch (e) {
       if (mounted) {
         context.showFailureMessage(

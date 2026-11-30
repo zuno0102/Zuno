@@ -22,6 +22,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _emailOrPhoneController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  /// What is in the first box when it is an email address; null for a mobile number or nothing.
+  String? get _typedEmail {
+    final typed = _emailOrPhoneController.text.trim();
+    return typed.isNotEmpty && Validators.email(typed) == null ? typed : null;
+  }
+
   @override
   void dispose() {
     _emailOrPhoneController.dispose();
@@ -107,7 +113,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed: () => context.push('/forgot-password'),
+                          onPressed: () => context.push(
+                            '/forgot-password',
+                            // An email typed here goes along; a mobile number does not, as the
+                            // reset link is sent by email.
+                            extra: _typedEmail,
+                          ),
                           child: const Text('Forgot password?'),
                         ),
                       ),

@@ -1,3 +1,5 @@
+import 'package:zuno/features/marketplace/domain/entities/marketplace_post.dart';
+
 /// A customer's order of a product, as the business sees it: what, how paid, where it is on its way.
 class MarketplaceOrder {
   const MarketplaceOrder({
@@ -183,6 +185,21 @@ class MarketplaceStatusCount {
   /// The customer's own lists: the status as they see it, and its colour.
   final String? name;
   final String? tone;
+}
+
+/// The orders or requests waiting on the business: those in a status it must act on — not the
+/// delivered, closed, cancelled or answered ones. The number on the business's tab.
+int marketplaceCountToAct(
+  List<MarketplaceStatusCount> counts,
+  List<MarketplaceOption> statuses,
+) {
+  final toAct = {
+    for (final s in statuses)
+      if (s.businessActs) s.code,
+  };
+  return counts
+      .where((c) => toAct.contains(c.status))
+      .fold(0, (sum, c) => sum + c.count);
 }
 
 class MarketplaceOrderPage {

@@ -93,6 +93,7 @@ class SetCrewRoleSheet extends ConsumerStatefulWidget {
   }) => showModalBottomSheet<bool>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     showDragHandle: true,
     builder: (_) => SetCrewRoleSheet(
       workerName: workerName,

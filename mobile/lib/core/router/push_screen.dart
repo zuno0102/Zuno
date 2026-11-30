@@ -42,6 +42,7 @@ Future<T?> pushSheet<T extends Object?>(BuildContext context, Widget sheet) {
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       enableDrag: false,
       showDragHandle: false,
       builder: (_) => sheet,
@@ -62,6 +63,7 @@ class SheetPage<T> extends Page<T> {
   Route<T> createRoute(BuildContext context) => ModalBottomSheetRoute<T>(
     settings: this,
     isScrollControlled: true,
+    useSafeArea: true,
     enableDrag: false,
     showDragHandle: false,
     builder: (_) => child,

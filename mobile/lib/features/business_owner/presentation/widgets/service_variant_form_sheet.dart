@@ -24,6 +24,7 @@ Future<void> showServiceVariantFormSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
     builder: (context) =>
         _ServiceVariantFormSheet(serviceId: serviceId, existing: existing),
   );

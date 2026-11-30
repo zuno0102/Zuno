@@ -3157,6 +3157,9 @@ void main() {
                 courierName: 'DTDC',
                 trackingNumber: 'D451',
               ),
+              // Nothing left for the business on these: not counted on the tab.
+              testOrder(id: 'o-3', status: 'Delivered'),
+              testOrder(id: 'o-4', status: 'Cancelled'),
             ],
             requests: [testRequest()],
           ),
@@ -3169,13 +3172,14 @@ void main() {
           [
             for (final c in [_products, _b2b, _food, _ads]) countOf(c.id),
           ],
-          [2, 1, 1, 0],
-          reason: 'orders, requests, then each group\'s posts',
+          [2, 1, 0, 0],
+          reason:
+              'orders and requests waiting on the business; food and ads take no orders',
         );
         expect(tab('all'), findsNothing);
 
         // Products: the orders, with the next step on each card.
-        expect(find.text('2 × Silk saree · Red'), findsNWidgets(2));
+        expect(find.text('2 × Silk saree · Red'), findsNWidgets(4));
         expect(
           find.byKey(const ValueKey('marketplace-order-action-o-1-Confirmed')),
           findsOneWidget,

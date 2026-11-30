@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:zuno/shared/widgets/banner_carousel.dart';
 import 'package:zuno/shared/widgets/primary_button.dart';
 import 'package:zuno/core/payments/razorpay_checkout.dart';
 import 'package:zuno/core/utils/formatting.dart';
@@ -78,6 +79,9 @@ class _FakeCustomerRepository implements RentalCustomerRepository {
   RentalBookingInput? booked;
   int held = 1700;
 
+  /// The featured items at the top of the home.
+  List<RentalCard> bannerCards = [_chairs];
+
   /// The item's advance, as the business set it.
   String advanceType = RentalAdvanceType.none;
   double? advanceAmount;
@@ -123,7 +127,8 @@ class _FakeCustomerRepository implements RentalCustomerRepository {
   }
 
   @override
-  Future<List<RentalCard>> banners(List<String> districtIds) async => [_chairs];
+  Future<List<RentalCard>> banners(List<String> districtIds) async =>
+      bannerCards;
 
   @override
   Future<List<RentalCard>> search({
@@ -570,6 +575,29 @@ void main() {
       );
       expect(find.text('Explore'), findsOneWidget);
       expect(find.byType(RentalItemCard), findsWidgets);
+    });
+
+    testWidgets('the banners move on by themselves, round to the first', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const RentalHomeTab(),
+        setUp: (repository) =>
+            repository.bannerCards = [_chairs, _card('tent', 'Canopy')],
+      );
+      double page() => tester
+          .widget<PageView>(find.byKey(const ValueKey('rent-banners')))
+          .controller!
+          .page!;
+
+      expect(page(), 0);
+      await tester.pump(BannerCarousel.slideEvery);
+      await tester.pumpAndSettle();
+      expect(page(), 1);
+      await tester.pump(BannerCarousel.slideEvery);
+      await tester.pumpAndSettle();
+      expect(page(), 0, reason: 'after the last comes the first');
     });
 
     testWidgets('pulling down brings a new shuffle', (tester) async {

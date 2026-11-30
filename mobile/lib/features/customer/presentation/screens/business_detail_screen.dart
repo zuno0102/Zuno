@@ -151,6 +151,7 @@ class _ServiceTile extends StatelessWidget {
     final selected = await showModalBottomSheet<ServiceVariant>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
       builder: (context) => _VariantPickerSheet(service: service),
     );
 

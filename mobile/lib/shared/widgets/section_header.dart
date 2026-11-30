@@ -30,28 +30,35 @@ class SectionHeader extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          // Allowed to shorten on a narrow phone or with large text, so the count and the action
-          // stay on screen instead of the row spilling over its edge.
-          Flexible(
-            child: Text(
-              title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+          // The title and count take all the room left of the action, so the action sits at the
+          // far end. (A Flexible title beside a Spacer split the row in half: the action mid-row.)
+          Expanded(
+            child: Row(
+              children: [
+                // Allowed to shorten on a narrow phone or with large text, so the count and the
+                // action stay on screen instead of the row spilling over its edge.
+                Flexible(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                if (count != null) ...[
+                  const SizedBox(width: 8),
+                  Text(
+                    '$count',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
-          if (count != null) ...[
-            const SizedBox(width: 8),
-            Text(
-              '$count',
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
-          const Spacer(),
           if (actionLabel != null && onAction != null)
             TextButton(
               onPressed: onAction,
