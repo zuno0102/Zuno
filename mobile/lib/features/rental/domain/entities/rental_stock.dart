@@ -424,6 +424,7 @@ class RentalOrderStatusCount {
     required this.tone,
     required this.count,
     this.countsInAll = true,
+    this.businessActs = false,
   });
 
   /// A status name, or `RefundDue`: cancelled orders still owing money back.
@@ -435,10 +436,19 @@ class RentalOrderStatusCount {
   /// False for a filter across statuses, like `RefundDue`: not added into "All".
   final bool countsInAll;
 
+  /// True when orders here wait on the business (a step it can take, or money to give back), from
+  /// the server's transitions table. Only these are badged.
+  final bool businessActs;
+
   bool get isRefundDue => status == RentalOrderStatusCount.refundDue;
 
   static const refundDue = 'RefundDue';
 }
+
+/// How many rent orders wait on the business: the badge on Orders › Rent. Refund due cuts across
+/// statuses but only through Cancelled, which never waits itself, so nothing is counted twice.
+int rentalOrdersToAct(List<RentalOrderStatusCount> counts) =>
+    counts.where((c) => c.businessActs).fold<int>(0, (sum, c) => sum + c.count);
 
 /// A rent order with a conversation on it, as the Rent Messages list shows it.
 class RentalOrderThread {

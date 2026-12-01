@@ -197,6 +197,7 @@ RentalOrderStatusCountModel _$RentalOrderStatusCountModelFromJson(
   tone: json['tone'] as String,
   count: (json['count'] as num).toInt(),
   countsInAll: json['countsInAll'] as bool? ?? true,
+  businessActs: json['businessActs'] as bool? ?? false,
 );
 
 RentalOrderThreadModel _$RentalOrderThreadModelFromJson(

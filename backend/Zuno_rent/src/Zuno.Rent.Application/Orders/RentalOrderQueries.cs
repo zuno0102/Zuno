@@ -42,6 +42,12 @@ public class RentalOrderStatusCountDto
 
     /// <summary>False for a filter that cuts across statuses, like <c>RefundDue</c>: not added into "All".</summary>
     public bool CountsInAll { get; set; } = true;
+
+    /// <summary>
+    /// True when the orders here wait on the business: their status has a step the business may take
+    /// (the transitions table), or money is owed back. The app badges these, not every order.
+    /// </summary>
+    public bool BusinessActs { get; set; }
 }
 
 public class RentalOrderQueryHandlers(
@@ -111,6 +117,11 @@ public class RentalOrderQueryHandlers(
 
         // Every status in the table, in its order, even the empty ones — the chips stay in place.
         var statuses = await dbContext.RentalOrderStatuses.AsNoTracking().OrderBy(s => s.DisplayOrder).ToListAsync(cancellationToken);
+        var businessSteps = (await dbContext.RentalOrderTransitions.AsNoTracking()
+                .Where(t => t.BusinessMay)
+                .Select(t => t.FromStatus)
+                .ToListAsync(cancellationToken))
+            .ToHashSet();
         var result = statuses
             .Select(s => new RentalOrderStatusCountDto
             {
@@ -118,6 +129,7 @@ public class RentalOrderQueryHandlers(
                 Name = s.Name,
                 Tone = s.Tone,
                 Count = counts.GetValueOrDefault(s.Code),
+                BusinessActs = businessSteps.Contains(s.Code),
             })
             .ToList();
 
@@ -132,6 +144,7 @@ public class RentalOrderQueryHandlers(
             Tone = refundDue?.Tone ?? "danger",
             Count = await OwingRefund(dbContext.RentalOrders.Where(o => o.OwnerUserId == ownerId)).CountAsync(cancellationToken),
             CountsInAll = false,
+            BusinessActs = true,
         });
 
         return result;

@@ -8,7 +8,10 @@ import 'package:zuno/features/hiring_post/domain/entities/hiring_post.dart';
 import 'package:zuno/features/hiring_post/presentation/providers/business_hiring_posts_notifier.dart';
 import 'package:zuno/features/catalog/presentation/providers/catalog_providers.dart';
 import 'package:zuno/features/business_owner/presentation/providers/business_services_notifier.dart';
-import 'package:zuno/shared/widgets/error_banner.dart';
+import 'package:zuno/core/theme/app_colors.dart';
+import 'package:zuno/core/utils/validators.dart';
+import 'package:zuno/features/business_owner/presentation/widgets/service_form_message_banner.dart';
+import 'package:zuno/shared/widgets/app_messages.dart';
 import 'package:zuno/shared/widgets/select_field.dart';
 
 /// Invites someone by email or phone, suggesting the business's own workers as they type.
@@ -93,6 +96,9 @@ class _InviteWorkerDialogState extends ConsumerState<_InviteWorkerDialog> {
 
     final identifier = _identifier.trim();
     final postId = _selectedPostId;
+    // Taken before the await: the sheet is gone by the time the confirmation shows, and it shows
+    // on the screen underneath.
+    final messenger = AppMessenger.of(context);
 
     try {
       if (postId == _newDateOption) {
@@ -117,6 +123,11 @@ class _InviteWorkerDialogState extends ConsumerState<_InviteWorkerDialog> {
       if (mounted) {
         Navigator.of(context).pop();
       }
+      messenger.showSuccess(
+        postId == null
+            ? 'Invite sent to $identifier. They join your workers list when they accept.'
+            : 'Job offer sent to $identifier.',
+      );
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -179,11 +190,27 @@ class _InviteWorkerDialogState extends ConsumerState<_InviteWorkerDialog> {
                 ),
               ),
               const SizedBox(height: 16),
+              // The same message the other business forms answer with (rent item, service).
               if (_errorMessage != null) ...[
-                ErrorBanner(message: _errorMessage!),
+                ServiceFormMessageBanner(
+                  key: const ValueKey('invite-worker-message'),
+                  message: _errorMessage!,
+                  color: AppColors.error,
+                  onColor: theme.colorScheme.onError,
+                  icon: Icons.error_outline,
+                ),
                 const SizedBox(height: 12),
               ],
-              _WorkerIdentifierField(onChanged: (value) => _identifier = value),
+              _WorkerIdentifierField(
+                onChanged: (value) {
+                  _identifier = value;
+                  // The answer was about what was typed before; once it changes it no longer
+                  // applies.
+                  if (_errorMessage != null) {
+                    setState(() => _errorMessage = null);
+                  }
+                },
+              ),
               const SizedBox(height: 16),
               if (pinned != null)
                 _JobSummary(post: pinned)
@@ -338,6 +365,21 @@ class _WorkerIdentifierField extends ConsumerWidget {
 
   final ValueChanged<String> onChanged;
 
+  /// Caught here before asking the server: an email, or an Indian mobile however it is typed.
+  /// The server reads both the same way (WorkerInviteLookup).
+  static String? _identifierProblem(String? value) {
+    final typed = (value ?? '').trim();
+    if (typed.isEmpty) return 'Enter their email or mobile number.';
+    if (typed.contains('@')) {
+      return Validators.email(typed) == null
+          ? null
+          : 'Enter a valid email, like name@example.com.';
+    }
+    return Validators.indianMobileDigits(typed) == null
+        ? 'Enter an email or a 10-digit mobile number.'
+        : null;
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -390,9 +432,7 @@ class _WorkerIdentifierField extends ConsumerWidget {
             prefixIcon: const Icon(Icons.person_search_outlined),
             border: const OutlineInputBorder(),
           ),
-          validator: (value) => (value == null || value.trim().isEmpty)
-              ? 'Enter their email or phone number.'
-              : null,
+          validator: _identifierProblem,
         );
       },
       optionsViewBuilder: (context, onSelected, options) => Align(

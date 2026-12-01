@@ -36,13 +36,12 @@ class RentOrdersTabs extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final toAct =
-        ref
-            .watch(rentalOrdersProvider(null, audience))
-            .value
-            ?.where(rentalNeedsBusinessStep)
-            .length ??
-        0;
+    // From the status counts, not the first page of orders, so it stays right past 50 orders.
+    final toAct = _isBusiness
+        ? rentalOrdersToAct(
+            ref.watch(rentalOrderCountsProvider).value ?? const [],
+          )
+        : 0;
     final unread = ref.watch(rentalUnreadMessageCountProvider(audience));
 
     final tabs = <(Widget, Widget)>[
@@ -111,6 +110,28 @@ class _BookingsTabState extends ConsumerState<_BookingsTab>
   /// Null for every status.
   String? _status;
 
+  /// The chosen chip, scrolled into sight: one chosen earlier and scrolled off the bar left an
+  /// empty list with no sign of what it was filtered by.
+  final _chosenChip = GlobalKey();
+
+  void _showChosenChip() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final chip = _chosenChip.currentContext;
+      if (chip == null || !chip.mounted) return;
+      final object = chip.findRenderObject();
+      // Only the chip row's own scroll. Scrollable.ensureVisible would also move the tabs' pager,
+      // pulling Status management back to Bookings whenever the counts reload.
+      final row = Scrollable.maybeOf(chip)?.position;
+      if (object == null || row == null) return;
+      for (final policy in const [
+        ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+        ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      ]) {
+        row.ensureVisible(object, alignmentPolicy: policy);
+      }
+    });
+  }
+
   @override
   bool get wantKeepAlive => true;
 
@@ -124,6 +145,8 @@ class _BookingsTabState extends ConsumerState<_BookingsTab>
     final total = counts
         .where((c) => c.countsInAll)
         .fold<int>(0, (sum, c) => sum + c.count);
+    final chosen = counts.where((c) => c.status == _status).firstOrNull;
+    _showChosenChip();
 
     return Scaffold(
       // Orders that come by phone, at the shop or by message; app orders arrive on their own.
@@ -137,21 +160,28 @@ class _BookingsTabState extends ConsumerState<_BookingsTab>
           // The Service side's chip row (FilterChipBar): "All 8 · Booked 3 · …".
           FilterChipBar(
             chips: [
-              CountChip(
-                label: 'All',
-                count: total,
-                selected: _status == null,
-                onSelected: () => setState(() => _status = null),
+              KeyedSubtree(
+                key: _status == null ? _chosenChip : null,
+                child: CountChip(
+                  key: const ValueKey('rent-filter-all'),
+                  label: 'All',
+                  count: total,
+                  selected: _status == null,
+                  onSelected: () => setState(() => _status = null),
+                ),
               ),
               for (final c in counts)
                 // Money owed back shows only while there is some, or while it is the chosen filter.
                 if (!c.isRefundDue || c.count > 0 || _status == c.status)
-                  CountChip(
-                    key: ValueKey('rent-filter-${c.status}'),
-                    label: c.name,
-                    count: c.count,
-                    selected: _status == c.status,
-                    onSelected: () => setState(() => _status = c.status),
+                  KeyedSubtree(
+                    key: _status == c.status ? _chosenChip : null,
+                    child: CountChip(
+                      key: ValueKey('rent-filter-${c.status}'),
+                      label: c.name,
+                      count: c.count,
+                      selected: _status == c.status,
+                      onSelected: () => setState(() => _status = c.status),
+                    ),
                   ),
             ],
           ),
@@ -179,9 +209,16 @@ class _BookingsTabState extends ConsumerState<_BookingsTab>
                     status: _status,
                     audience: RentalAudience.business,
                     emptyIcon: Icons.filter_list_off_outlined,
-                    emptyTitle: 'No orders in this status',
+                    // Names the filter, so an empty list never reads as orders gone missing.
+                    emptyTitle: chosen == null
+                        ? 'No orders in this status'
+                        : 'No orders in "${chosen.name}"',
                     emptyMessage:
                         'Orders will appear here when they reach this status.',
+                    emptyActionLabel: total > 0
+                        ? 'Show all $total orders'
+                        : null,
+                    onEmptyAction: () => setState(() => _status = null),
                   ),
           ),
         ],
@@ -199,6 +236,8 @@ class _OrderList extends ConsumerWidget {
     required this.emptyMessage,
     this.onlyActionable = false,
     this.showActions = false,
+    this.emptyActionLabel,
+    this.onEmptyAction,
   });
 
   final String? status;
@@ -210,6 +249,10 @@ class _OrderList extends ConsumerWidget {
   final String emptyMessage;
   final bool onlyActionable;
   final bool showActions;
+
+  /// A way out of an empty filtered list, such as back to every order.
+  final String? emptyActionLabel;
+  final VoidCallback? onEmptyAction;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -253,6 +296,8 @@ class _OrderList extends ConsumerWidget {
                       icon: emptyIcon,
                       title: emptyTitle,
                       message: emptyMessage,
+                      actionLabel: emptyActionLabel,
+                      onAction: emptyActionLabel == null ? null : onEmptyAction,
                     ),
                   ],
                 )

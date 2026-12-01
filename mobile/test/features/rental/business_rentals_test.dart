@@ -18,6 +18,7 @@ import 'package:zuno/features/rental/domain/entities/rental_payment.dart';
 import 'package:zuno/features/rental/domain/rental_repository.dart';
 import 'package:zuno/features/rental/presentation/providers/rental_payment_providers.dart';
 import 'package:zuno/features/rental/presentation/providers/rental_providers.dart';
+import 'package:zuno/features/rental/presentation/providers/rental_order_providers.dart';
 import 'package:zuno/features/rental/presentation/screens/business_catalog_tab.dart';
 import 'package:zuno/features/rental/presentation/screens/business_rentals_tab.dart';
 import 'package:zuno/features/booking/domain/entities/booking_message.dart';
@@ -457,6 +458,7 @@ class _FakeRentalRepository implements RentalRepository {
       tone: 'danger',
       count: _allOrders.where((o) => o.refundOwed > 0).length,
       countsInAll: false,
+      businessActs: true,
     ),
     for (final entry in _names.entries)
       RentalOrderStatusCount(
@@ -464,6 +466,12 @@ class _FakeRentalRepository implements RentalRepository {
         name: entry.value.$1,
         tone: entry.value.$2,
         count: _allOrders.where((o) => o.status == entry.key).length,
+        // As the server's transitions table has it: a step the business may take.
+        businessActs: const {
+          'Booked',
+          'OnRent',
+          'AwaitingAdvance',
+        }.contains(entry.key),
       ),
   ];
 
@@ -2150,6 +2158,7 @@ void main() {
       Widget screen = const BusinessRentOrdersTab(),
       Size size = const Size(400, 800),
       bool settle = true,
+      List<RentalOrder> more = const [],
     }) async {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -2162,6 +2171,7 @@ void main() {
               order('o1', 'Rahul', 300, 'Booked'),
               order('o2', 'Anu', 150, 'OnRent'),
               order('o3', 'Meera', 200, 'Returned'),
+              ...more,
             ]
             ..messages['o1'] = [
               fromCustomer('m1', 'o1', 'Can you deliver by 9 am?'),
@@ -2254,7 +2264,153 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(EmptyState), findsOneWidget);
-      expect(find.text('No orders in this status'), findsOneWidget);
+      expect(find.text('No orders in "Cancelled"'), findsOneWidget);
+    });
+
+    // The report: the list looked empty while "All 15" said otherwise — a chip chosen earlier had
+    // scrolled off the bar. The empty list now names its filter and leads back to every order.
+    testWidgets(
+      'an empty filter names itself and Show all brings the orders back',
+      (tester) async {
+        await pumpOrders(tester);
+        final cancelled = find.byKey(const ValueKey('rent-filter-Cancelled'));
+        await tester.ensureVisible(cancelled);
+        await tester.pumpAndSettle();
+        await tester.tap(cancelled);
+        await tester.pumpAndSettle();
+        expect(find.text('Rahul'), findsNothing);
+
+        await tester.tap(find.text('Show all 3 orders'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Rahul'), findsOneWidget);
+        expect(find.text('Anu'), findsOneWidget);
+        expect(find.text('Meera'), findsOneWidget);
+      },
+    );
+
+    // Seen in the demo: from the last chip, Show all chose "All" but left it scrolled off the left.
+    testWidgets(
+      'Show all from the far end brings the All chip back into sight',
+      (tester) async {
+        await pumpOrders(tester, size: const Size(320, 700));
+        final awaiting = find.byKey(
+          const ValueKey('rent-filter-AwaitingAdvance'),
+        );
+        await tester.ensureVisible(awaiting);
+        await tester.pumpAndSettle();
+        await tester.tap(awaiting);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Show all 3 orders'));
+        await tester.pumpAndSettle();
+
+        final all = tester.getRect(
+          find.byKey(const ValueKey('rent-filter-all')),
+        );
+        expect(all.left, greaterThanOrEqualTo(0));
+        expect(all.right, lessThanOrEqualTo(320));
+      },
+    );
+
+    testWidgets('a chosen chip off the bar is scrolled back into sight', (
+      tester,
+    ) async {
+      await pumpOrders(tester, size: const Size(320, 700));
+      final awaiting = find.byKey(
+        const ValueKey('rent-filter-AwaitingAdvance'),
+      );
+      await tester.ensureVisible(awaiting);
+      await tester.pumpAndSettle();
+      await tester.tap(awaiting);
+      await tester.pumpAndSettle();
+
+      // The bar scrolled back to the start, then the counts reload (an order moved on, the tab
+      // was reopened): the chosen chip comes back into sight.
+      await tester.drag(
+        find.byType(SingleChildScrollView).first,
+        const Offset(600, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getRect(awaiting).left, greaterThan(320));
+      ProviderScope.containerOf(
+        tester.element(find.byType(BusinessRentOrdersTab)),
+      ).invalidate(rentalOrderCountsProvider);
+      await tester.pumpAndSettle();
+
+      final chip = tester.getRect(awaiting);
+      expect(chip.left, greaterThanOrEqualTo(0));
+      expect(chip.right, lessThanOrEqualTo(320));
+    });
+
+    // The report: 5 new bookings, 2 on rent, 1 returned, 1 cancelled, 1 awaiting the advance —
+    // 10 in all, but only 8 wait on the business. Returned and cancelled are done.
+    test('the badge counts only orders waiting on the business', () {
+      RentalOrderStatusCount c(String status, int count, {bool acts = false}) =>
+          RentalOrderStatusCount(
+            status: status,
+            name: status,
+            tone: 'waiting',
+            count: count,
+            businessActs: acts,
+          );
+
+      expect(
+        rentalOrdersToAct([
+          const RentalOrderStatusCount(
+            status: RentalOrderStatusCount.refundDue,
+            name: 'Refund due',
+            tone: 'danger',
+            count: 0,
+            countsInAll: false,
+            businessActs: true,
+          ),
+          c('Booked', 5, acts: true),
+          c('OnRent', 2, acts: true),
+          c('Returned', 1),
+          c('Cancelled', 1),
+          c('AwaitingAdvance', 1, acts: true),
+        ]),
+        8,
+      );
+    });
+
+    testWidgets('the Rent tab badge counts orders to act on, not messages', (
+      tester,
+    ) async {
+      await pumpOrders(
+        tester,
+        screen: const BusinessOrdersHubTab(),
+        settle: false,
+        more: [
+          order('o4', 'Ravi', 10, 'Booked'),
+          order('o5', 'Sara', 20, 'Cancelled'),
+          order('o6', 'John', 30, 'AwaitingAdvance'),
+        ],
+      );
+      await frames(tester);
+
+      // Booked 2 + On rent 1 + Awaiting advance 1; not Returned, Cancelled or the unread message.
+      final badge = tester.widget<Badge>(
+        find.byKey(const ValueKey('rent-orders-badge')),
+      );
+      expect(badge.isLabelVisible, isTrue);
+      expect((badge.label! as Text).data, '4');
+    });
+
+    testWidgets('Status management counts the same orders as the badge', (
+      tester,
+    ) async {
+      await pumpOrders(tester);
+
+      expect(
+        find.descendant(
+          of: _tab('Status management'),
+          matching: find.text('2'),
+        ),
+        findsOneWidget,
+        reason: 'Booked and On rent; Returned waits on no one',
+      );
     });
 
     testWidgets('a status chip narrows the bookings', (tester) async {

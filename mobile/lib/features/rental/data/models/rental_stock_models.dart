@@ -390,6 +390,7 @@ class RentalOrderStatusCountModel {
     required this.tone,
     required this.count,
     this.countsInAll = true,
+    this.businessActs = false,
   });
 
   factory RentalOrderStatusCountModel.fromJson(Map<String, dynamic> json) =>
@@ -400,6 +401,7 @@ class RentalOrderStatusCountModel {
   final String tone;
   final int count;
   final bool countsInAll;
+  final bool businessActs;
 
   RentalOrderStatusCount toEntity() => RentalOrderStatusCount(
     status: status,
@@ -407,6 +409,7 @@ class RentalOrderStatusCountModel {
     tone: tone,
     count: count,
     countsInAll: countsInAll,
+    businessActs: businessActs,
   );
 }
 

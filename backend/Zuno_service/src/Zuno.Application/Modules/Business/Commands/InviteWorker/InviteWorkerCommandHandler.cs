@@ -1,6 +1,6 @@
 using MediatR;
-using Microsoft.EntityFrameworkCore;
 using Zuno.Application.Common.Interfaces;
+using Zuno.Application.Modules.Business.Common;
 using Zuno.Application.Modules.Business.DTOs;
 using Zuno.Application.Modules.Business.Events;
 using Zuno.Domain.Entities;
@@ -25,12 +25,9 @@ public class InviteWorkerCommandHandler(
         var businessProfile = await businessOwnerProfileRepository.GetByUserIdAsync(userId, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(BusinessOwnerProfile), userId);
 
-        var workerProfile = await dbContext.WorkerProfiles
-            .Include(wp => wp.User)
-            .FirstOrDefaultAsync(
-                wp => wp.User.Email == request.WorkerIdentifier || wp.User.PhoneNumber == request.WorkerIdentifier,
-                cancellationToken)
-            ?? throw new EntityNotFoundException(nameof(WorkerProfile), request.WorkerIdentifier);
+        var workerProfile = await WorkerInviteLookup.FindAsync(
+            dbContext, userId, request.WorkerIdentifier, cancellationToken);
+        var workerName = $"{workerProfile.User.FirstName} {workerProfile.User.LastName}".Trim();
 
         var now = dateTimeProvider.UtcNow;
         var existing = await businessWorkerRepository.GetByBusinessAndWorkerAsync(
@@ -39,9 +36,15 @@ public class InviteWorkerCommandHandler(
         BusinessWorker businessWorker;
         if (existing is not null)
         {
-            if (existing.AssignmentStatus is BusinessWorkerStatus.Invited or BusinessWorkerStatus.Active)
+            if (existing.AssignmentStatus is BusinessWorkerStatus.Invited)
             {
-                throw new DomainException("This worker is already invited or active for your business.");
+                throw new DomainException(
+                    $"You have already invited {workerName}. They haven't answered yet.");
+            }
+
+            if (existing.AssignmentStatus is BusinessWorkerStatus.Active)
+            {
+                throw new DomainException($"{workerName} is already in your workers list.");
             }
 
             existing.AssignmentStatus = BusinessWorkerStatus.Invited;

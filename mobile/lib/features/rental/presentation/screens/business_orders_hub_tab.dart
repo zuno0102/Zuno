@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zuno/features/business_owner/presentation/screens/business_orders_tab.dart';
 import 'package:zuno/features/marketplace/presentation/screens/business_marketplace_orders_tab.dart';
+import 'package:zuno/features/rental/domain/entities/rental_stock.dart';
 import 'package:zuno/features/rental/presentation/providers/rental_order_providers.dart';
 import 'package:zuno/features/rental/presentation/screens/business_rent_orders_tab.dart';
 
@@ -12,7 +13,11 @@ class BusinessOrdersHubTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final rentUnread = ref.watch(rentalUnreadMessageCountProvider());
+    // Only the rent orders waiting on the business: new bookings to send out, rents to bring back,
+    // unpaid bookings, money to give back. Messages are counted on Rent's own Messages tab.
+    final rentToAct = rentalOrdersToAct(
+      ref.watch(rentalOrderCountsProvider).value ?? const [],
+    );
 
     return DefaultTabController(
       length: 3,
@@ -26,8 +31,9 @@ class BusinessOrdersHubTab extends ConsumerWidget {
                 const Tab(text: 'Service'),
                 Tab(
                   child: Badge(
-                    isLabelVisible: rentUnread > 0,
-                    label: Text('$rentUnread'),
+                    key: const ValueKey('rent-orders-badge'),
+                    isLabelVisible: rentToAct > 0,
+                    label: Text('$rentToAct'),
                     offset: const Offset(14, -4),
                     child: const Text('Rent'),
                   ),

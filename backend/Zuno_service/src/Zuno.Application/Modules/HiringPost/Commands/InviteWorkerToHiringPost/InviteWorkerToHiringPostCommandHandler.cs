@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.EntityFrameworkCore;
 using Zuno.Application.Common.Interfaces;
 using Zuno.Application.Common.Services;
+using Zuno.Application.Modules.Business.Common;
 using Zuno.Application.Modules.HiringPost.Common;
 using Zuno.Application.Modules.HiringPost.DTOs;
 using Zuno.Application.Modules.HiringPost.Events;
@@ -54,20 +55,12 @@ public class InviteWorkerToHiringPostCommandHandler(
             throw new UnauthorizedAccessException("This hiring post does not belong to your business.");
         }
 
-        var identifier = request.WorkerIdentifier.Trim();
-
-        var workerProfile = await dbContext.WorkerProfiles
-            .Include(wp => wp.User)
-            .FirstOrDefaultAsync(
-                wp => wp.User.Email == identifier || wp.User.PhoneNumber == identifier,
-                cancellationToken);
-
-        if (workerProfile is null)
-        {
-            throw new DomainException(
-                $"No worker is registered with \"{identifier}\". They need a Zuno worker account " +
-                "before they can be invited — or record them under \"Hired offline\" instead.");
-        }
+        var workerProfile = await WorkerInviteLookup.FindAsync(
+            dbContext,
+            userId,
+            request.WorkerIdentifier,
+            cancellationToken,
+            WorkerInviteLookup.HiredOfflineHint);
 
         var workerName = $"{workerProfile.User.FirstName} {workerProfile.User.LastName}";
 
