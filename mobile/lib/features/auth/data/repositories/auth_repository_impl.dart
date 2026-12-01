@@ -27,6 +27,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String firstName,
     required String lastName,
     required String role,
+    String? phoneCode,
   }) async {
     final response = await _remoteDataSource.register(
       RegisterRequestModel(
@@ -36,6 +37,7 @@ class AuthRepositoryImpl implements AuthRepository {
         firstName: firstName,
         lastName: lastName,
         role: role,
+        phoneCode: phoneCode,
       ),
     );
     final tokens = response.toEntity();

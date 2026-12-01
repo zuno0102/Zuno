@@ -26,6 +26,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(applicationAssembly);
 
         services.AddScoped<RefreshTokenFactory>();
+        services.AddScoped<Modules.Authentication.PhoneCheck.PhoneCodes>();
         services.AddScoped<IBusinessVerificationCheck, Modules.Business.Common.BusinessVerificationCheck>();
         services.AddScoped<Modules.Business.Common.BusinessApproval>();
         services.AddScoped<Modules.BusinessPlans.BusinessPlanRules>();

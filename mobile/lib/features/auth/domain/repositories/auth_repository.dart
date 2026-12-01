@@ -11,6 +11,9 @@ abstract interface class AuthRepository {
     required String firstName,
     required String lastName,
     required String role,
+
+    /// The SMS code sent to [phoneNumber], when the server checks the number at sign-up.
+    String? phoneCode,
   });
 
   Future<AuthTokens> login({

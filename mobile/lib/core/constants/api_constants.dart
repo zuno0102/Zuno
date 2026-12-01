@@ -45,6 +45,14 @@ class ApiConstants {
   /// The signed-in account's own picture.
   static const String currentUserPhotoPath = '$currentUserPath/photo';
 
+  /// Sends the sign-up code to the mobile on a filled-in sign-up form.
+  static const String registerSendCodePath = '$registerPath/send-code';
+
+  /// The signed-in account's mobile, and confirming it with a code.
+  static const String myPhonePath = '$currentUserPath/phone';
+  static const String myPhoneSendCodePath = '$myPhonePath/send-code';
+  static const String myPhoneVerifyPath = '$myPhonePath/verify';
+
   static const String serviceCategoriesPath =
       '/api/$apiVersion/service-categories';
   static const String statesPath = '/api/$apiVersion/states';

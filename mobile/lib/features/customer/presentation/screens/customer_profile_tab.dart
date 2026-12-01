@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
+import 'package:zuno/features/auth/presentation/widgets/phone_confirm_status.dart';
 import 'package:zuno/features/booking/presentation/providers/booking_message_providers.dart';
 import 'package:zuno/features/booking/presentation/providers/customer_bookings_notifier.dart';
 import 'package:zuno/features/customer/presentation/screens/app_permissions_screen.dart';
@@ -213,6 +214,7 @@ class _ProfileHeader extends ConsumerWidget {
                         : null,
                   ),
                 ),
+                const PhoneConfirmStatus(),
               ],
             ),
           ),

@@ -161,3 +161,8 @@ String formatDuration(int minutes) {
   final rest = minutes % 60;
   return rest == 0 ? '$hours hr' : '$hours hr $rest min';
 }
+
+/// "+91 98470 43210" — a 10-digit Indian mobile as people write it. Anything else comes back as given.
+String formatIndianMobile(String digits) => RegExp(r'^\d{10}$').hasMatch(digits)
+    ? '+91 ${digits.substring(0, 5)} ${digits.substring(5)}'
+    : digits;

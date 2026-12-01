@@ -93,6 +93,31 @@ public static class DependencyInjection
         services.AddSingleton<IUiConfigStore, UiConfigStore>();
         services.AddHostedService<PlatformSettingsRefreshService>();
 
+        // The SMS code that proves a mobile is the person's own. Off asks for nothing (as before the
+        // check existed); Test shows the code in the app, for local runs; Fast2Sms sends a real SMS
+        // and needs its key, so a live server set to it without one fails at boot, not at sign-up.
+        services.AddOptions<PhoneOtpSettings>()
+            .Bind(configuration.GetSection(PhoneOtpSettings.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                settings => PhoneOtpModes.All.Contains(settings.Mode),
+                $"PhoneOtp:Mode must be one of: {string.Join(", ", PhoneOtpModes.All)}.")
+            .Validate(
+                settings => settings.Mode != PhoneOtpModes.Fast2Sms || !string.IsNullOrWhiteSpace(settings.Fast2SmsApiKey),
+                "PhoneOtp:Mode Fast2Sms needs PhoneOtp:Fast2SmsApiKey.")
+            .Validate(
+                settings => settings.Mode != PhoneOtpModes.Test || isDevelopment,
+                "PhoneOtp:Mode Test shows the code in the app, so it is for Development only. Use Off or Fast2Sms.")
+            .ValidateOnStart();
+        if (configuration[$"{PhoneOtpSettings.SectionName}:{nameof(PhoneOtpSettings.Mode)}"] == PhoneOtpModes.Fast2Sms)
+        {
+            services.AddHttpClient<IPhoneOtpSender, Fast2SmsOtpSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
+        }
+        else
+        {
+            services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
+        }
+
         services.AddOptions<VacancySettings>()
             .Bind(configuration.GetSection(VacancySettings.SectionName))
             .ValidateDataAnnotations()

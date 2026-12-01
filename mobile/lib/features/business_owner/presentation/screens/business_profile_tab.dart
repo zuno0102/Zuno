@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:zuno/features/auth/presentation/widgets/phone_confirm_status.dart';
 import 'package:zuno/core/constants/app_constants.dart';
 import 'package:zuno/core/theme/app_colors.dart';
 import 'package:zuno/core/ui_config/ui_config.dart';
@@ -610,6 +611,7 @@ class _ProfileSummary extends StatelessWidget {
                       ],
                     ),
                   ],
+                  const PhoneConfirmStatus(),
                   const SizedBox(height: 7),
                   Wrap(
                     spacing: 8,

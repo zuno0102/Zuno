@@ -174,12 +174,13 @@ app.MapHealthChecks("/health").AllowAnonymous();
 await app.Services.MigrateRentDatabaseAsync();
 
 // Test codes are shown in the app, so they prove nothing about the number: fine to try the flow,
-// not protection against fake bookings. Said at every start outside Development until SMS is added.
+// not protection against fake bookings. Said at every start outside Development until the host is
+// switched to Fast2Sms (PhoneOtp__Mode and PhoneOtp__Fast2SmsApiKey).
 if (!app.Environment.IsDevelopment()
     && app.Services.GetRequiredService<IOptions<Zuno.Rent.Application.Common.PhoneOtpSettings>>().Value.Mode
         == Zuno.Rent.Application.Common.PhoneOtpModes.Test)
 {
-    app.Logger.LogWarning("PhoneOtp:Mode is Test: booking codes are shown in the app and no SMS is sent. Add an SMS sender before relying on it against fake bookings.");
+    app.Logger.LogWarning("PhoneOtp:Mode is Test: booking codes are shown in the app and no SMS is sent. Set PhoneOtp:Mode to Fast2Sms, with its key, to send real SMS.");
 }
 
 app.Run();

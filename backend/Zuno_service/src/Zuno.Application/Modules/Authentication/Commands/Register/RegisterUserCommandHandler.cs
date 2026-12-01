@@ -7,6 +7,7 @@ using Zuno.Application.Common.Settings;
 using Zuno.Application.Modules.Authentication.Common;
 using Zuno.Application.Modules.Authentication.DTOs;
 using Zuno.Application.Modules.Authentication.Events;
+using Zuno.Application.Modules.Authentication.PhoneCheck;
 using Zuno.Domain.Entities;
 using Zuno.Domain.Enums;
 using Zuno.Domain.Exceptions;
@@ -23,6 +24,7 @@ public class RegisterUserCommandHandler(
     IOptions<JwtSettings> jwtSettings,
     BusinessApproval businessApproval,
     RefreshTokenFactory refreshTokenFactory,
+    PhoneCodes phoneCodes,
     IPublisher publisher) : IRequestHandler<RegisterUserCommand, AuthResponseDto>
 {
     public async Task<AuthResponseDto> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
@@ -31,10 +33,22 @@ public class RegisterUserCommandHandler(
             .FirstOrDefaultAsync(r => r.Name == request.Role, cancellationToken)
             ?? throw new EntityNotFoundException(nameof(Role), request.Role);
 
+        // While the mobile check is on, no account is made until the code sent to its number is
+        // right. The used code is saved together with the account below, so a failure there leaves
+        // the code unused.
+        var phoneConfirmed = false;
+        if (phoneCodes.IsOn)
+        {
+            await phoneCodes.CheckAsync(
+                PhoneVerificationFields.SignUpOwner, request.PhoneNumber!, request.PhoneCode, cancellationToken);
+            phoneConfirmed = true;
+        }
+
         var user = new User
         {
             Email = request.Email,
             PhoneNumber = request.PhoneNumber,
+            PhoneNumberConfirmed = phoneConfirmed,
             PasswordHash = passwordHasher.Hash(request.Password),
             FirstName = request.FirstName,
             LastName = request.LastName,

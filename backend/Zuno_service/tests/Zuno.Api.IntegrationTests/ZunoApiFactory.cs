@@ -38,6 +38,9 @@ public class ZunoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     private readonly PostgreSqlContainer? _container;
 
+    /// <summary>The mobile check's mode for this host: Off, as on a server without the SMS key, unless a test class turns it on.</summary>
+    protected virtual string PhoneOtpMode => "Off";
+
     /// <summary>The server to create the throwaway database on, when not using a container.</summary>
     private readonly string? _localServer;
 
@@ -83,6 +86,9 @@ public class ZunoApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
                 // Never reach a real Rent API from a test run; the standing refresh still runs without it.
                 ["RentApi:BaseUrl"] = string.Empty,
+
+                // Off by default, as on a server without the SMS key; the mobile check tests turn it on.
+                ["PhoneOtp:Mode"] = PhoneOtpMode,
             });
         });
     }

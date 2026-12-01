@@ -59,6 +59,7 @@ class _FakeAuthRepository implements AuthRepository {
     required String firstName,
     required String lastName,
     required String role,
+    String? phoneCode,
   }) => throw UnimplementedError();
 
   @override
@@ -88,7 +89,8 @@ class _FakeAuthRepository implements AuthRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<User> updateMyPhoto({required Uint8List bytes}) => throw UnimplementedError();
+  Future<User> updateMyPhoto({required Uint8List bytes}) =>
+      throw UnimplementedError();
 }
 
 ProviderContainer _container(_FakeAuthRepository repository) {

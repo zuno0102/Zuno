@@ -76,6 +76,10 @@ public interface IApplicationDbContext
 
     public DbSet<Notification> Notifications { get; }
 
+    public DbSet<PhoneVerification> PhoneVerifications { get; }
+
+    public DbSet<SmsSend> SmsSends { get; }
+
     public DbSet<VacancyJobType> VacancyJobTypes { get; }
 
     public DbSet<VacancyFeePlan> VacancyFeePlans { get; }

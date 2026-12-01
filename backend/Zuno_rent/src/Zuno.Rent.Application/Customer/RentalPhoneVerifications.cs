@@ -86,7 +86,8 @@ public class RentalPhoneVerificationHandlers(
     IRentDbContext dbContext,
     IPhoneOtpSender sender,
     IOptions<PhoneOtpSettings> settings,
-    TimeProvider clock) :
+    TimeProvider clock,
+    IServiceDirectory directory) :
     IRequestHandler<SendRentalPhoneCodeCommand, RentalPhoneCodeSentDto>,
     IRequestHandler<VerifyRentalPhoneCodeCommand, RentalPhoneDto>,
     IRequestHandler<GetRentalPhoneQuery, RentalPhoneDto>
@@ -107,6 +108,14 @@ public class RentalPhoneVerificationHandlers(
 
         if (row?.VerifiedAt is not null)
         {
+            return new RentalPhoneCodeSentDto { Phone = phone, AlreadyVerified = true };
+        }
+
+        // The account's own mobile, already checked with a code when it was confirmed on Zuno: a
+        // second code for the same number proves nothing more, and costs the customer a step and an SMS.
+        if (await AccountConfirmedPhoneAsync(cancellationToken) == phone)
+        {
+            await MarkVerifiedAsync(row, customerId, phone, now, cancellationToken);
             return new RentalPhoneCodeSentDto { Phone = phone, AlreadyVerified = true };
         }
 
@@ -135,6 +144,17 @@ public class RentalPhoneVerificationHandlers(
         {
             throw new DomainException("Too many codes were sent to this number. Try again in an hour.");
         }
+
+        // And everybody together today, so a wave of fake requests cannot empty the SMS wallet. The
+        // customer is told only that no SMS went: the cap is not theirs to work round.
+        var today = IndiaDayStart(now);
+        var sentToday = await dbContext.SmsSends.CountAsync(s => s.SentAt >= today, cancellationToken);
+        if (sentToday >= limits.MaxSmsPerDay)
+        {
+            throw new DomainException(PhoneOtpMessages.NotSent);
+        }
+
+        dbContext.SmsSends.Add(new SmsSend { SentAt = now });
 
         if (row is null)
         {
@@ -231,8 +251,56 @@ public class RentalPhoneVerificationHandlers(
             .OrderByDescending(v => v.VerifiedAt)
             .Select(v => v.Phone)
             .FirstOrDefaultAsync(cancellationToken);
+
+        // None verified here yet, but the account's mobile is confirmed: that number is the one the
+        // booking form starts with, already verified, so the customer books with no code at all.
+        if (phone is null && await AccountConfirmedPhoneAsync(cancellationToken) is { } confirmed)
+        {
+            var row = await dbContext.RentalPhoneVerifications
+                .FirstOrDefaultAsync(v => v.CustomerUserId == customerId && v.Phone == confirmed, cancellationToken);
+            await MarkVerifiedAsync(row, customerId, confirmed, clock.GetUtcNow(), cancellationToken);
+            phone = confirmed;
+        }
+
         return new RentalPhoneDto { Phone = phone, IsVerified = phone is not null };
     }
+
+    /// <summary>
+    /// The account's mobile as 10 digits when Zuno has confirmed it with a code; null when it has not,
+    /// or the Service API cannot be reached — then the number is checked here the usual way.
+    /// </summary>
+    private async Task<string?> AccountConfirmedPhoneAsync(CancellationToken cancellationToken)
+    {
+        var person = await directory.GetCurrentPersonAsync(cancellationToken);
+        return person is { PhoneConfirmed: true, Phone: { } accountPhone } ? RentalPhone.Normalize(accountPhone) : null;
+    }
+
+    /// <summary>Records the number as verified for this customer, so every later booking check passes.</summary>
+    private async Task MarkVerifiedAsync(
+        RentalPhoneVerification? row, Guid customerId, string phone, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (row is null)
+        {
+            row = new RentalPhoneVerification { CustomerUserId = customerId, Phone = phone };
+            dbContext.RentalPhoneVerifications.Add(row);
+        }
+
+        row.VerifiedAt = now;
+        row.CodeHash = null;
+        row.CodeExpiresAt = null;
+        row.ConcurrencyStamp = Guid.NewGuid();
+        await SaveOnceAsync(cancellationToken);
+    }
+
+    /// <summary>Midnight in India, where every customer is, as the moment the day's SMS count starts.</summary>
+    private static DateTimeOffset IndiaDayStart(DateTimeOffset now)
+    {
+        // In UTC: Postgres stores and compares only UTC instants, and refuses any other offset.
+        var india = now.ToOffset(IndiaOffset);
+        return new DateTimeOffset(india.Date, IndiaOffset).ToUniversalTime();
+    }
+
+    private static readonly TimeSpan IndiaOffset = TimeSpan.FromHours(5.5);
 
     /// <summary>Whether this customer verified this number — the check every app booking passes.</summary>
     public static Task<bool> IsVerifiedAsync(

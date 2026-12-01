@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:zuno/features/auth/presentation/widgets/phone_confirm_status.dart';
 import 'package:zuno/shared/widgets/detail_row.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -156,6 +157,7 @@ class _DetailsCard extends StatelessWidget {
                   'Not added — businesses cannot call you',
               isMissing: profile.phoneNumber == null,
             ),
+            const PhoneConfirmStatus(),
             DetailRow.inline(
               label: 'UPI',
               value: profile.maskedUpi ?? 'Not added — you cannot be paid yet',

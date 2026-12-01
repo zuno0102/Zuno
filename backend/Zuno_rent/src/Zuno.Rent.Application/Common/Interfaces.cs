@@ -42,6 +42,8 @@ public interface IRentDbContext
 
     DbSet<RentalPhoneVerification> RentalPhoneVerifications { get; }
 
+    DbSet<SmsSend> SmsSends { get; }
+
     DbSet<RentalAdvanceTypeOption> RentalAdvanceTypes { get; }
 
     DbSet<RentalPaymentMethodOption> RentalPaymentMethods { get; }
@@ -92,7 +94,8 @@ public interface IServiceDirectory
     Task<ServiceBusiness?> GetCurrentBusinessAsync(CancellationToken cancellationToken);
 }
 
-public record ServicePerson(string Name, string? Phone);
+/// <summary><paramref name="PhoneConfirmed"/>: the account's mobile was checked with a code on the Service side.</summary>
+public record ServicePerson(string Name, string? Phone, bool PhoneConfirmed = false);
 
 /// <summary>The business's Service profile. <paramref name="UpiId"/> is null until the business adds one.</summary>
 public record ServiceBusiness(string Name, string? LogoUrl, bool IsVerified, string? UpiId = null);

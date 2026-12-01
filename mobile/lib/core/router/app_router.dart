@@ -11,6 +11,7 @@ import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
 import 'package:zuno/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:zuno/features/auth/presentation/screens/login_screen.dart';
 import 'package:zuno/features/auth/presentation/screens/register_screen.dart';
+import 'package:zuno/features/auth/presentation/widgets/phone_confirm_prompt.dart';
 import 'package:zuno/features/business_owner/presentation/screens/business_owner_dashboard_shell.dart';
 import 'package:zuno/features/customer/presentation/screens/business_detail_screen.dart';
 import 'package:zuno/features/customer/presentation/screens/service_detail_screen.dart';
@@ -115,7 +116,8 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/customer',
         // Service | Rent on top; the Service side is the customer app as it was.
-        builder: (context, state) => const CustomerAppShell(),
+        builder: (context, state) =>
+            const PhoneConfirmPrompt(child: CustomerAppShell()),
       ),
       GoRoute(
         path: '/customer/business/:id',
@@ -134,11 +136,13 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(
         path: '/business-owner',
-        builder: (context, state) => const BusinessOwnerDashboardShell(),
+        builder: (context, state) =>
+            const PhoneConfirmPrompt(child: BusinessOwnerDashboardShell()),
       ),
       GoRoute(
         path: '/worker',
-        builder: (context, state) => const WorkerDashboardShell(),
+        builder: (context, state) =>
+            const PhoneConfirmPrompt(child: WorkerDashboardShell()),
       ),
       GoRoute(
         path: '/admin',

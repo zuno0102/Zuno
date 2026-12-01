@@ -2,8 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:zuno/core/theme/app_theme.dart';
+import 'package:zuno/features/auth/domain/entities/phone_check.dart';
+import 'package:zuno/features/auth/domain/entities/user.dart';
+import 'package:zuno/features/auth/domain/repositories/phone_check_repository.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_notifier.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
+import 'package:zuno/features/auth/presentation/providers/phone_check_providers.dart';
 import 'package:zuno/features/auth/presentation/screens/register_screen.dart';
 import 'package:zuno/shared/widgets/primary_button.dart';
 
@@ -35,7 +39,10 @@ void main() {
     auth = _SignUps();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authProvider.overrideWith(() => auth)],
+        overrides: [
+          authProvider.overrideWith(() => auth),
+          phoneCheckRepositoryProvider.overrideWithValue(_CheckOff()),
+        ],
         child: MaterialApp(theme: AppTheme.light, home: const RegisterScreen()),
       ),
     );
@@ -87,4 +94,27 @@ void main() {
     expect(find.text('Mobile number is required.'), findsNothing);
     expect(auth.phones, ['9876543210']);
   });
+}
+
+/// A server whose mobile check is off: sign-up goes straight to making the account.
+class _CheckOff implements PhoneCheckRepository {
+  @override
+  Future<PhoneCodeSent> sendSignUpCode({
+    String? email,
+    required String phoneNumber,
+    required String password,
+    required String firstName,
+    required String lastName,
+    required String role,
+  }) async => const PhoneCodeSent.notRequired();
+
+  @override
+  Future<AccountPhone> getMyPhone() => throw UnimplementedError();
+
+  @override
+  Future<PhoneCodeSent> sendMyCode(String phone) => throw UnimplementedError();
+
+  @override
+  Future<User> verifyMyCode(String phone, String code) =>
+      throw UnimplementedError();
 }

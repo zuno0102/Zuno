@@ -11,6 +11,7 @@ Map<String, dynamic> _$RegisterRequestModelToJson(
 ) => <String, dynamic>{
   'email': ?instance.email,
   'phoneNumber': ?instance.phoneNumber,
+  'phoneCode': ?instance.phoneCode,
   'password': instance.password,
   'firstName': instance.firstName,
   'lastName': instance.lastName,

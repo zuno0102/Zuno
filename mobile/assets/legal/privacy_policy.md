@@ -11,6 +11,7 @@ We collect only what the app needs to do its job. We do not sell your data, we d
 ### Your account
 
 - Your name, email address and mobile number.
+- Whether your mobile number is confirmed. To confirm it, we send a one-time code by SMS when you sign up, when you confirm or change your number, and before a rent booking with a number not yet confirmed. We keep only a scrambled form of the code, which stops working after a few minutes, and how many codes were sent, so we can limit them.
 - Your password. We never store it as you typed it, only as a secure one-way hash.
 - Your account type: customer, business or worker.
 - A profile photo, if you add one.
@@ -77,7 +78,7 @@ We collect only what the app needs to do its job. We do not sell your data, we d
 
 ## 2. Why we use it
 
-- To create your account and sign you in.
+- To create your account and sign you in, and to check that the mobile number on it is yours.
 - To show businesses, services, rent items and jobs, and to make and manage bookings, rent orders and applications.
 - To suggest Marketplace products to you ("Recommended for you") from the kinds of things you ordered or saved to your wishlist. This is worked out on our servers from your own orders and wishlist; it is not shown to businesses and not used for advertising.
 - To show everyone the Marketplace's "Best sellers", "Trending" and "Most reviewed" products. These count orders and reviews of each product all together, with no names.
@@ -93,6 +94,7 @@ We collect only what the app needs to do its job. We do not sell your data, we d
 - **Other users, only as needed.** A business sees the name, mobile number and address of a customer who books, rents or orders from it. A customer who orders sees the courier and tracking number. When a seller accepts a B2B request, the seller sees the buyer's name and mobile number, and the buyer sees the seller's while the buyer's B2B plan is active. A worker sees the details of a job they are assigned to. A business sees what an applicant sent with an application to its job.
 - **Everyone using the app.** A business's name, logo, services, rent items, Marketplace posts (with an advert's contact number), area, verification status, ratings and reviews are public in the app. A review you write is shown with your name.
 - **Service providers who work for us**, only for the job they do:
+  - Fast2SMS, which sends the one-time SMS codes. It receives only your mobile number and the code.
   - Razorpay, to process online payments and refunds. Marketplace payments made online are collected by us and paid on to the business.
   - Render, Neon and Vercel, which host our servers, database and website.
   - OpenStreetMap and Esri, which provide the map pictures. Your phone fetches the map squares it shows from them.

@@ -8,6 +8,10 @@ Answers to common questions. Still stuck? Write to us at {{contactEmail}} and te
 
 Open Profile and choose Edit profile. Tap your photo to change it.
 
+### Why do I need a code to confirm my mobile number?
+
+We send a 6-digit code by SMS when you sign up, so we know the number is yours and customers and businesses can reach you on it. Type the code within 5 minutes. If it doesn't arrive, wait 30 seconds and tap Resend, or check the number with Change number. If your account was made before this check, or you changed your number in Edit profile, open Profile and tap Confirm next to your mobile. A rent booking with a confirmed number needs no code.
+
 ### I forgot my password
 
 Write to {{contactEmail}} from the email address on your account and we will help you back in. If you are still signed in, you can set a new one in Profile, Change password.

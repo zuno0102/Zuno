@@ -5,7 +5,28 @@ using Zuno.Domain.Enums;
 
 namespace Zuno.Application.Modules.Authentication.Commands.Register;
 
-public class RegisterUserCommandValidator : AbstractValidator<RegisterUserCommand>
+/// <summary>What a new account is made from: the sign-up form.</summary>
+public interface IRegistrationFields
+{
+    string? Email { get; }
+
+    string? PhoneNumber { get; }
+
+    string Password { get; }
+
+    string FirstName { get; }
+
+    string LastName { get; }
+
+    string Role { get; }
+}
+
+/// <summary>
+/// The sign-up form's rules, shared by sending the mobile code and creating the account, so a form
+/// that would be refused at the end is refused before an SMS is spent on it.
+/// </summary>
+public abstract class RegistrationFieldsValidator<T> : AbstractValidator<T>
+    where T : IRegistrationFields
 {
     private static readonly string[] SelfRegistrableRoles =
     [
@@ -14,7 +35,7 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         nameof(UserRoleType.Worker),
     ];
 
-    public RegisterUserCommandValidator(IUserRepository userRepository)
+    protected RegistrationFieldsValidator(IUserRepository userRepository)
     {
         When(x => !string.IsNullOrWhiteSpace(x.Email), () =>
         {
@@ -45,3 +66,6 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage($"Role must be one of: {string.Join(", ", SelfRegistrableRoles)}.");
     }
 }
+
+public class RegisterUserCommandValidator(IUserRepository userRepository)
+    : RegistrationFieldsValidator<RegisterUserCommand>(userRepository);

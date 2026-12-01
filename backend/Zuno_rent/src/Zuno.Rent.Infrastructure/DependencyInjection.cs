@@ -63,16 +63,24 @@ public static class DependencyInjection
             client.Timeout = TimeSpan.FromSeconds(15);
         });
 
-        // The code a customer's mobile is checked with before a rent booking. Test is the only sender
-        // until an SMS provider is added; any other mode is refused at start rather than sending nothing.
+        // The code a customer's mobile is checked with before a rent booking. Test hands the code back
+        // to show; Fast2Sms sends a real SMS. An unknown mode, or Fast2Sms without its key, is refused
+        // at start rather than sending nothing.
         services.AddOptions<PhoneOtpSettings>()
             .Bind(configuration.GetSection(PhoneOtpSettings.SectionName))
             .ValidateDataAnnotations()
             .Validate(
-                settings => settings.Mode == PhoneOtpModes.Test,
-                $"PhoneOtp:Mode must be {PhoneOtpModes.Test} until an SMS provider is added.")
+                PhoneOtpModes.IsValid,
+                $"PhoneOtp:Mode must be {PhoneOtpModes.Test} or {PhoneOtpModes.Fast2Sms}, and {PhoneOtpModes.Fast2Sms} needs PhoneOtp:Fast2SmsApiKey.")
             .ValidateOnStart();
-        services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
+        if (configuration[$"{PhoneOtpSettings.SectionName}:{nameof(PhoneOtpSettings.Mode)}"] == PhoneOtpModes.Fast2Sms)
+        {
+            services.AddHttpClient<IPhoneOtpSender, Fast2SmsOtpSender>(client => client.Timeout = Fast2SmsOtpSender.Timeout);
+        }
+        else
+        {
+            services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
+        }
 
         // Lets go of app bookings whose advance was not paid in time.
         services.AddHostedService<AdvanceLapseService>();

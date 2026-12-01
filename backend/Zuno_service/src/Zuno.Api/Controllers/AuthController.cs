@@ -18,6 +18,7 @@ using Zuno.Application.Modules.Authentication.Commands.Register;
 using Zuno.Application.Modules.Authentication.Commands.RevokeToken;
 using Zuno.Application.Modules.Authentication.Commands.UpdateMyAccount;
 using Zuno.Application.Modules.Authentication.Commands.ResetPassword;
+using Zuno.Application.Modules.Authentication.PhoneCheck;
 using Zuno.Application.Modules.Authentication.Queries.GetCurrentUser;
 
 namespace Zuno.Api.Controllers;
@@ -45,6 +46,16 @@ public class AuthController(
         var result = await mediator.Send(command, cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>
+    /// Checks the sign-up form and sends the SMS code to its mobile. <c>required</c> false means the
+    /// mobile check is off and the account can be created straight away.
+    /// </summary>
+    [AllowAnonymous]
+    [HttpPost("register/send-code")]
+    [EnableRateLimiting(RateLimiterExtensions.AuthPolicy)]
+    public async Task<IActionResult> SendSignUpCode(SendSignUpCodeCommand command, CancellationToken cancellationToken)
+        => Ok(await mediator.Send(command, cancellationToken));
 
     [AllowAnonymous]
     [HttpPost("login")]
@@ -159,6 +170,26 @@ public class AuthController(
         var result = await mediator.Send(new GetCurrentUserQuery(), cancellationToken);
         return Ok(result);
     }
+
+    /// <summary>The account's mobile, whether it is confirmed, and whether the check is on.</summary>
+    [HttpGet("me/phone")]
+    [Authorize]
+    public async Task<IActionResult> GetMyPhone(CancellationToken cancellationToken)
+        => Ok(await mediator.Send(new GetMyPhoneQuery(), cancellationToken));
+
+    /// <summary>Sends a code to confirm the account's mobile, or a new number it is changing to.</summary>
+    [HttpPost("me/phone/send-code")]
+    [Authorize]
+    [EnableRateLimiting(RateLimiterExtensions.AuthPolicy)]
+    public async Task<IActionResult> SendMyPhoneCode(SendMyPhoneCodeCommand command, CancellationToken cancellationToken)
+        => Ok(await mediator.Send(command, cancellationToken));
+
+    /// <summary>Checks the code; right, and the number is the account's confirmed mobile.</summary>
+    [HttpPost("me/phone/verify")]
+    [Authorize]
+    [EnableRateLimiting(RateLimiterExtensions.AuthPolicy)]
+    public async Task<IActionResult> VerifyMyPhone(VerifyMyPhoneCommand command, CancellationToken cancellationToken)
+        => Ok(await mediator.Send(command, cancellationToken));
 
     private string? GetIpAddress() => HttpContext.Connection.RemoteIpAddress?.ToString();
 }

@@ -21,10 +21,11 @@ public class PhoneVerificationTests : IDisposable
     private readonly FakeSender _sender = new();
     private readonly SettableClock _clock = new(new DateTimeOffset(2026, 11, 6, 10, 0, 0, TimeSpan.Zero));
     private readonly PhoneOtpSettings _settings = new();
+    private readonly FakeDirectory _directory = new();
 
     public void Dispose() => _rent.Dispose();
 
-    private RentalPhoneVerificationHandlers Handlers => new(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock);
+    private RentalPhoneVerificationHandlers Handlers => new(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock, _directory);
 
     private Task<RentalPhoneCodeSentDto> SendAsync(string phone = "98765 43210") =>
         Handlers.Handle(new SendRentalPhoneCodeCommand { Phone = phone }, default);
@@ -175,7 +176,7 @@ public class PhoneVerificationTests : IDisposable
         // Two requests read the row at once; the other one counts its try first.
         using var racing = _rent.NewContext();
         var row = await racing.RentalPhoneVerifications.SingleAsync();
-        var mine = new RentalPhoneVerificationHandlers(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock);
+        var mine = new RentalPhoneVerificationHandlers(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock, _directory);
         var stale = await _rent.Db.RentalPhoneVerifications.SingleAsync();
         row.Attempts++;
         row.ConcurrencyStamp = Guid.NewGuid();
@@ -230,6 +231,101 @@ public class PhoneVerificationTests : IDisposable
         (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default)).Should().BeTrue();
         (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Other, "9876543210", default))
             .Should().BeFalse("verified by one customer is not verified for another");
+    }
+
+    [Fact]
+    public async Task The_accounts_confirmed_mobile_is_verified_with_no_sms()
+    {
+        _directory.Person = new ServicePerson("Priya Nair", "+91 98765 43210", PhoneConfirmed: true);
+
+        var sent = await SendAsync("9876543210");
+
+        sent.AlreadyVerified.Should().BeTrue();
+        sent.TestCode.Should().BeNull();
+        _sender.Sent.Should().BeEmpty("the account's number was already checked with a code");
+        (await _rent.Db.SmsSends.CountAsync()).Should().Be(0, "no SMS went, so none counts against the day");
+        (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default))
+            .Should().BeTrue("the booking check passes for it");
+    }
+
+    [Fact]
+    public async Task A_different_number_from_the_confirmed_one_is_still_sent_a_code()
+    {
+        _directory.Person = new ServicePerson("Priya Nair", "9876543210", PhoneConfirmed: true);
+
+        var sent = await SendAsync("9123456780");
+
+        sent.AlreadyVerified.Should().BeFalse();
+        _sender.Sent.Should().ContainSingle().Which.Phone.Should().Be("9123456780");
+    }
+
+    [Fact]
+    public async Task An_unconfirmed_account_mobile_is_still_sent_a_code()
+    {
+        _directory.Person = new ServicePerson("Priya Nair", "9876543210", PhoneConfirmed: false);
+
+        (await SendAsync("9876543210")).AlreadyVerified.Should().BeFalse();
+        _sender.Sent.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task With_the_service_api_unreachable_the_code_is_sent_as_usual()
+    {
+        _directory.Person = null;
+
+        (await SendAsync("9876543210")).AlreadyVerified.Should().BeFalse();
+        _sender.Sent.Should().ContainSingle();
+    }
+
+    [Fact]
+    public async Task The_booking_form_starts_with_the_confirmed_account_mobile_already_verified()
+    {
+        _directory.Person = new ServicePerson("Priya Nair", "9876543210", PhoneConfirmed: true);
+
+        var phone = await Handlers.Handle(new GetRentalPhoneQuery(), default);
+
+        phone.Phone.Should().Be("9876543210");
+        phone.IsVerified.Should().BeTrue();
+        (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Past_the_days_sms_limit_nobody_is_sent_a_code_until_the_next_india_day()
+    {
+        _settings.MaxSmsPerDay = 2;
+        _settings.MaxSendsPerHour = 100;
+        _settings.MaxSendsPerNumberPerHour = 100;
+
+        await SendAsync("9000000001");
+        await SendAsync("9000000002");
+
+        await FluentActions.Awaiting(() => SendAsync("9000000003"))
+            .Should().ThrowAsync<DomainException>().WithMessage(PhoneOtpMessages.NotSent);
+        _sender.Sent.Should().HaveCount(2);
+
+        // 10:00 UTC is 15:30 in India; 18:30 UTC is midnight there, and the count starts again.
+        _clock.Now = new DateTimeOffset(2026, 11, 6, 18, 30, 0, TimeSpan.Zero);
+        await SendAsync("9000000003");
+        _sender.Sent.Should().HaveCount(3);
+    }
+
+    [Theory]
+    [InlineData("Test", null, true)]
+    [InlineData("Fast2Sms", "a-key", true)]
+    [InlineData("Fast2Sms", null, false)]
+    [InlineData("Fast2Sms", " ", false)]
+    [InlineData("Sms", "a-key", false)]
+    public void Fast2sms_needs_its_key_and_only_known_modes_start(string mode, string? key, bool valid) =>
+        PhoneOtpModes.IsValid(new PhoneOtpSettings { Mode = mode, Fast2SmsApiKey = key }).Should().Be(valid);
+
+    private sealed class FakeDirectory : IServiceDirectory
+    {
+        public ServicePerson? Person { get; set; }
+
+        public Task<ServicePerson?> GetCurrentPersonAsync(CancellationToken cancellationToken) => Task.FromResult(Person);
+
+        public Task<ServiceBusiness?> GetCurrentBusinessAsync(CancellationToken cancellationToken) =>
+            Task.FromResult<ServiceBusiness?>(null);
     }
 
     private sealed class FakeSender : IPhoneOtpSender

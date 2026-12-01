@@ -13,8 +13,10 @@ class _FakeAuthRepository implements AuthRepository {
   Future<User?> restoreSession() async => null;
 
   @override
-  Future<AuthTokens> login({required String emailOrPhone, required String password}) =>
-      throw UnimplementedError();
+  Future<AuthTokens> login({
+    required String emailOrPhone,
+    required String password,
+  }) => throw UnimplementedError();
 
   @override
   Future<AuthTokens> register({
@@ -24,22 +26,27 @@ class _FakeAuthRepository implements AuthRepository {
     required String firstName,
     required String lastName,
     required String role,
-  }) =>
-      throw UnimplementedError();
+    String? phoneCode,
+  }) => throw UnimplementedError();
 
   @override
   Future<void> logout() => throw UnimplementedError();
 
   @override
-  Future<void> forgotPassword({required String email}) => throw UnimplementedError();
-
-  @override
-  Future<void> resetPassword({required String token, required String newPassword}) =>
+  Future<void> forgotPassword({required String email}) =>
       throw UnimplementedError();
 
   @override
-  Future<void> changePassword({required String currentPassword, required String newPassword}) =>
-      throw UnimplementedError();
+  Future<void> resetPassword({
+    required String token,
+    required String newPassword,
+  }) => throw UnimplementedError();
+
+  @override
+  Future<void> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) => throw UnimplementedError();
 
   @override
   Future<User> getCurrentUser() => throw UnimplementedError();
@@ -52,14 +59,19 @@ class _FakeAuthRepository implements AuthRepository {
   }) => throw UnimplementedError();
 
   @override
-  Future<User> updateMyPhoto({required Uint8List bytes}) => throw UnimplementedError();
+  Future<User> updateMyPhoto({required Uint8List bytes}) =>
+      throw UnimplementedError();
 }
 
 void main() {
-  testWidgets('Unauthenticated app boot lands on the login screen', (WidgetTester tester) async {
+  testWidgets('Unauthenticated app boot lands on the login screen', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [authRepositoryProvider.overrideWithValue(_FakeAuthRepository())],
+        overrides: [
+          authRepositoryProvider.overrideWithValue(_FakeAuthRepository()),
+        ],
         child: const ZunoApp(),
       ),
     );

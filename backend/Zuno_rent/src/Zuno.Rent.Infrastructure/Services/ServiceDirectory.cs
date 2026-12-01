@@ -40,7 +40,8 @@ public class ServiceDirectory(
         }
 
         var name = $"{Text(user, "firstName")} {Text(user, "lastName")}".Trim();
-        return new ServicePerson(name.Length == 0 ? "Customer" : name, Text(user, "phoneNumber"));
+        var confirmed = user.TryGetProperty("phoneNumberConfirmed", out var flag) && flag.ValueKind == JsonValueKind.True;
+        return new ServicePerson(name.Length == 0 ? "Customer" : name, Text(user, "phoneNumber"), confirmed);
     }
 
     public async Task<ServiceBusiness?> GetCurrentBusinessAsync(CancellationToken cancellationToken)

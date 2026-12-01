@@ -11,10 +11,14 @@ class RegisterRequestModel {
     required this.role,
     this.email,
     this.phoneNumber,
+    this.phoneCode,
   });
 
   final String? email;
   final String? phoneNumber;
+
+  /// The SMS code sent to [phoneNumber]; left out when the server's check is off.
+  final String? phoneCode;
   final String password;
   final String firstName;
   final String lastName;
