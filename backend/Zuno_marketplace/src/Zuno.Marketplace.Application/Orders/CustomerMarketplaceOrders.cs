@@ -137,7 +137,8 @@ public class CustomerMarketplaceOrderHandlers(
     IServiceDirectory directory,
     MarketplaceReference reference,
     TimeProvider clock,
-    IOptions<MarketplaceSettings> settings) :
+    IOptions<MarketplaceSettings> settings,
+    IAreaNotifier notifier) :
     IRequestHandler<PlaceMarketplaceOrderCommand, MarketplaceOrderDto>,
     IRequestHandler<StartMarketplaceOrderPaymentCommand, MarketplaceCheckoutDto>,
     IRequestHandler<CompleteMarketplaceOrderPaymentCommand, MarketplaceOrderDto>,
@@ -233,6 +234,12 @@ public class CustomerMarketplaceOrderHandlers(
             return created;
         }, cancellationToken);
 
+        // Cash on delivery waits on the seller now; an online order only once it is paid.
+        if (order.Status == MarketplaceOrderStatus.Placed)
+        {
+            notifier.Notify(MarketplaceNotices.Placed(order));
+        }
+
         return await ReadAsync(order, cancellationToken);
     }
 
@@ -287,7 +294,7 @@ public class CustomerMarketplaceOrderHandlers(
             throw new DomainException("We could not confirm this payment. If money left your account, it is given back within a few days.");
         }
 
-        await RecordPaymentAsync(dbContext, gateway, order, request.PaymentId, customerId, clock.GetUtcNow(), cancellationToken);
+        await RecordPaymentAsync(dbContext, gateway, notifier, order, request.PaymentId, customerId, clock.GetUtcNow(), cancellationToken);
         return await ReadAsync(order, cancellationToken);
     }
 
@@ -313,6 +320,7 @@ public class CustomerMarketplaceOrderHandlers(
             await dbContext.SaveChangesAsync(cancellationToken);
             return true;
         }, cancellationToken);
+        notifier.Notify(MarketplaceNotices.CancelledByCustomer(order));
 
         if (await gateway.TryRefundAsync(order, cancellationToken))
         {
@@ -397,6 +405,7 @@ public class CustomerMarketplaceOrderHandlers(
     internal static async Task RecordPaymentAsync(
         IMarketplaceDbContext dbContext,
         IMarketplacePaymentGateway gateway,
+        IAreaNotifier notifier,
         MarketplaceOrder order,
         string paymentId,
         Guid? actorUserId,
@@ -415,6 +424,9 @@ public class CustomerMarketplaceOrderHandlers(
             order.PayBy = null;
             dbContext.OrderEvents.Add(order.MoveTo(MarketplaceOrderStatus.Confirmed, MarketplaceOrderActor.Customer, actorUserId, now, "Paid online"));
             await dbContext.SaveChangesAsync(cancellationToken);
+
+            // Paid: now it is an order the seller has to send.
+            notifier.Notify(MarketplaceNotices.Placed(order));
             return;
         }
 
@@ -457,7 +469,8 @@ public class RunMarketplaceOrderJobsCommand : IRequest<MarketplaceOrderJobResult
 public class RunMarketplaceOrderJobsHandler(
     IMarketplaceDbContext dbContext,
     IMarketplacePaymentGateway gateway,
-    TimeProvider clock) : IRequestHandler<RunMarketplaceOrderJobsCommand, MarketplaceOrderJobResult>
+    TimeProvider clock,
+    IAreaNotifier notifier) : IRequestHandler<RunMarketplaceOrderJobsCommand, MarketplaceOrderJobResult>
 {
     public async Task<MarketplaceOrderJobResult> Handle(RunMarketplaceOrderJobsCommand request, CancellationToken cancellationToken)
     {
@@ -487,7 +500,7 @@ public class RunMarketplaceOrderJobsHandler(
 
             if (paymentId is not null)
             {
-                await CustomerMarketplaceOrderHandlers.RecordPaymentAsync(dbContext, gateway, order, paymentId, null, now, cancellationToken);
+                await CustomerMarketplaceOrderHandlers.RecordPaymentAsync(dbContext, gateway, notifier, order, paymentId, null, now, cancellationToken);
                 continue;
             }
 

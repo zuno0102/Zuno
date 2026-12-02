@@ -119,10 +119,50 @@ container's own filesystem, so all of it disappears on every deploy *and* every 
 wakes from sleep. The database keeps pointing at URLs whose files are gone, so those images turn
 into broken pictures rather than vanishing cleanly.
 
-This is the one part of the app that genuinely does not work on free hosting. Fixing it means
-putting the files somewhere else — Cloudflare R2 and Supabase Storage both have usable free tiers,
-and `IFileStorageService` is a single interface with one implementation, so it is a contained
-change. Until then, treat uploaded images as temporary.
+The fix is built in: set `FileStorage__Provider` to `S3` and the files go to an S3-compatible bucket
+instead (see "Keeping uploads in a bucket" below). Until that is set on Render, treat uploaded images
+as temporary.
+
+### Keeping uploads in a bucket (Cloudflare R2)
+
+All three APIs can keep uploads in an S3-compatible bucket: Cloudflare R2 (free up to 10 GB, no
+charge for downloads), AWS S3, Backblaze B2 or MinIO. The app needs no change: every `/uploads/...`
+address, including the ones already in the database, is answered by the API with a redirect to the
+bucket's public copy.
+
+1. **Create two buckets.** In Cloudflare, go to **R2 Object Storage → Create bucket**, and create:
+   - `zuno-public` for photos and videos;
+   - `zuno-private` for resumes and ID documents.
+
+   The private one must stay a separate bucket. On R2, public access applies to a whole bucket.
+2. **Make only the public one readable.** Open **zuno-public → Settings → Public access**, then either
+   allow the **R2.dev subdomain** or connect a custom domain (for example `files.yourdomain.in`).
+   Copy that address: it is the `PublicBaseUrl`. Leave **zuno-private** with no public access.
+3. **Create an API token.** Go to **R2 → Manage R2 API Tokens → Create API token**, with permission
+   **Object Read & Write**, limited to the two buckets. Copy the **Access Key ID** and the **Secret
+   Access Key**; they are shown once. Also copy the **S3 endpoint**,
+   `https://<account-id>.r2.cloudflarestorage.com`.
+4. **Set the Render environment variables.** On **zuno-api**, **zuno-rent-api** and
+   **zuno-marketplace-api**, add:
+
+   | Key | Value |
+   |---|---|
+   | `FileStorage__Provider` | `S3` |
+   | `FileStorage__S3__ServiceUrl` | the S3 endpoint from step 3 |
+   | `FileStorage__S3__Region` | `auto` |
+   | `FileStorage__S3__Bucket` | `zuno-public` |
+   | `FileStorage__S3__AccessKeyId` | the Access Key ID (secret) |
+   | `FileStorage__S3__SecretAccessKey` | the Secret Access Key (secret) |
+   | `FileStorage__S3__PublicBaseUrl` | the public address from step 2 |
+   | `FileStorage__S3__KeyPrefix` | `service`, `rent` and `marketplace` respectively (optional, keeps them apart) |
+
+   On **zuno-api** only, also add `FileStorage__S3__PrivateBucket` = `zuno-private`.
+
+   With `S3` set and a value missing, the API refuses to start and names what is missing.
+5. **Copy any files that still exist** (optional). `backend/tools/copy-uploads-to-bucket.ps1` copies a
+   local uploads folder into the bucket under the same keys. It is a dry run unless given `-Apply`;
+   see the examples at its top. Files Render has already lost cannot be recovered: their owners
+   upload them again.
 
 **2. The API sleeps.** After about 15 minutes with no requests, Render stops the free service. The
 next request starts it again, which takes roughly 30–60 seconds, and the app's HTTP timeouts are 15

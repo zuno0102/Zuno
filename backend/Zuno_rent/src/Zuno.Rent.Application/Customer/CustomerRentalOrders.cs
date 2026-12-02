@@ -104,7 +104,8 @@ public class CustomerRentalOrderHandlers(
     IRentDbContext dbContext,
     IServiceDirectory directory,
     IOptions<RentSettings> settings,
-    TimeProvider clock) :
+    TimeProvider clock,
+    IAreaNotifier notifier) :
     IRequestHandler<BookRentalCommand, RentalOrderDto>,
     IRequestHandler<GetMyRentalsQuery, RentalOrderPageDto>,
     IRequestHandler<GetMyRentalQuery, RentalOrderDto>,
@@ -159,6 +160,7 @@ public class CustomerRentalOrderHandlers(
         var person = await directory.GetCurrentPersonAsync(cancellationToken)
             ?? throw new DomainException("We could not read your profile just now. Try again in a moment.");
 
+        RentalOrder? booked = null;
         var orderId = await dbContext.WithItemLockAsync(item.Id, async () =>
         {
             await dbContext.EnsureAvailableAsync(item, request.Quantity, request.StartDate, request.EndDate, cancellationToken);
@@ -210,8 +212,12 @@ public class CustomerRentalOrderHandlers(
 
             RentalOrderHistory.Record(dbContext, order.Id, RentalOrderEventKind.BookedByCustomer, order.Quantity, customerId);
             await dbContext.SaveChangesAsync(cancellationToken);
+            booked = order;
             return order.Id;
         }, cancellationToken);
+
+        // The business hears of it at once: a booking waiting on them is the one thing they must not miss.
+        notifier.Notify(RentNotices.Booked(booked!, item.Name));
 
         return await RentalOrderReader.ReadOneAsync(dbContext, orderId, customerId, cancellationToken, RentalAudience.Customer);
     }
@@ -233,7 +239,7 @@ public class CustomerRentalOrderHandlers(
 
     public Task<RentalOrderDto> Handle(CancelMyRentalCommand request, CancellationToken cancellationToken) =>
         ChangeRentalOrderStatusCommandHandler.TakeStepAsync(
-            dbContext, clock, request.Id, RentalOrderStatus.Cancelled, currentUser.OwnerId(), RentalAudience.Customer, cancellationToken);
+            dbContext, clock, notifier, request.Id, RentalOrderStatus.Cancelled, currentUser.OwnerId(), RentalAudience.Customer, cancellationToken);
 
     public async Task<RentalBusinessDto> Handle(SyncRentalBusinessCommand request, CancellationToken cancellationToken)
     {

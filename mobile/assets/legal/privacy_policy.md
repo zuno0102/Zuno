@@ -94,7 +94,8 @@ We collect only what the app needs to do its job. We do not sell your data, we d
 - **Other users, only as needed.** A business sees the name, mobile number and address of a customer who books, rents or orders from it. A customer who orders sees the courier and tracking number. When a seller accepts a B2B request, the seller sees the buyer's name and mobile number, and the buyer sees the seller's while the buyer's B2B plan is active. A worker sees the details of a job they are assigned to. A business sees what an applicant sent with an application to its job.
 - **Everyone using the app.** A business's name, logo, services, rent items, Marketplace posts (with an advert's contact number), area, verification status, ratings and reviews are public in the app. A review you write is shown with your name.
 - **Service providers who work for us**, only for the job they do:
-  - Fast2SMS, which sends the one-time SMS codes. It receives only your mobile number and the code.
+  - Google Firebase, which sends the one-time SMS codes and confirms the code you type. It receives your mobile number for that only; the app deletes Firebase's record of it as soon as the code is confirmed.
+  - An email delivery service, which sends account emails such as password-reset links. It receives your email address and the message only.
   - Razorpay, to process online payments and refunds. Marketplace payments made online are collected by us and paid on to the business.
   - Render, Neon and Vercel, which host our servers, database and website.
   - OpenStreetMap and Esri, which provide the map pictures. Your phone fetches the map squares it shows from them.
@@ -114,7 +115,7 @@ We do not sell or rent your personal information to anyone.
 
 - **See and correct your details:** use Edit profile in the app.
 - **Permissions:** you can allow or stop location, camera, photos and notifications at any time in App permissions or your phone's settings. The app keeps working; only the feature that needs it stops.
-- **Delete your account:** write to us at {{contactEmail}} from the email address on your account and we will delete it.
+- **Delete your account:** in the app, Profile, Delete account. It is deleted at once: your name, email, mobile, photo, addresses, payout details and listings are removed, and records the law requires (bookings, payments, wages) are kept with no name on them. Without the app, follow https://zuno-infinite-service.vercel.app/delete-account.html
 - **Questions or complaints:** contact our Grievance Officer below.
 
 ## 6. Keeping it safe

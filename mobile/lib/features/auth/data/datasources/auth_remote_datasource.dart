@@ -73,6 +73,18 @@ class AuthRemoteDataSource {
     }
   }
 
+  /// Deletes the signed-in account. The server refuses, with words to show, while something is open.
+  Future<void> deleteMyAccount({required String password}) async {
+    try {
+      await _dio.post<void>(
+        ApiConstants.deleteMyAccountPath,
+        data: {'password': password, 'confirm': true},
+      );
+    } on DioException catch (e) {
+      throw mapDioExceptionToAppException(e);
+    }
+  }
+
   /// Corrects the signed-in account's own name and phone number.
   Future<UserModel> updateMyAccount({
     required String firstName,

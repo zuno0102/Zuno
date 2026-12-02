@@ -9,7 +9,14 @@ import 'package:zuno/features/rental/presentation/screens/business_rent_orders_t
 /// The business's Orders, split by business line: **Service** — the orders screen exactly as it
 /// was — **Rent**, the same three parts for rent orders, and **Marketplace**, the posts by status.
 class BusinessOrdersHubTab extends ConsumerWidget {
-  const BusinessOrdersHubTab({super.key});
+  const BusinessOrdersHubTab({this.initialSection = serviceSection, super.key});
+
+  static const serviceSection = 0;
+  static const rentSection = 1;
+  static const marketplaceSection = 2;
+
+  /// Which of Service, Rent and Marketplace opens first; a notification can lead straight to one.
+  final int initialSection;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,6 +28,7 @@ class BusinessOrdersHubTab extends ConsumerWidget {
 
     return DefaultTabController(
       length: 3,
+      initialIndex: initialSection,
       child: Column(
         children: [
           // The same bar as Services › Service | Rent, so both splits look alike.

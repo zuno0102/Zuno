@@ -115,6 +115,9 @@ class _CheckOff implements PhoneCheckRepository {
   Future<PhoneCodeSent> sendMyCode(String phone) => throw UnimplementedError();
 
   @override
-  Future<User> verifyMyCode(String phone, String code) =>
-      throw UnimplementedError();
+  Future<User> verifyMyCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) => throw UnimplementedError();
 }

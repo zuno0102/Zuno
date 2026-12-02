@@ -29,8 +29,26 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .Validate(s => s.DefaultPageSize <= s.MaxPageSize, "Marketplace:DefaultPageSize must not exceed MaxPageSize.")
             .ValidateOnStart();
+        // Uploads on the local disk, or in an S3-compatible bucket that survives deploys. A bucket with
+        // a setting missing fails at boot, not at someone's first upload.
         services.AddOptions<MarketplaceFileStorageSettings>()
-            .Bind(configuration.GetSection(MarketplaceFileStorageSettings.SectionName));
+            .Bind(configuration.GetSection(MarketplaceFileStorageSettings.SectionName))
+            .Validate(
+                s => s.UsesS3 || string.Equals(s.Provider, Storage.FileStorageProviders.Local, StringComparison.OrdinalIgnoreCase),
+                $"FileStorage:Provider must be {Storage.FileStorageProviders.Local} or {Storage.FileStorageProviders.S3}.")
+            .Validate(
+                s => !s.UsesS3 || s.S3.Missing().Count == 0,
+                "FileStorage:Provider S3 needs FileStorage:S3:Bucket, AccessKeyId, SecretAccessKey and PublicBaseUrl.")
+            .ValidateOnStart();
+        if (configuration.GetSection(MarketplaceFileStorageSettings.SectionName).Get<MarketplaceFileStorageSettings>() is { UsesS3: true } s3Storage)
+        {
+            services.AddSingleton(_ => Storage.S3Requests.Client(s3Storage.S3));
+            services.AddScoped<Storage.IUploadStore, Storage.S3UploadStore>();
+        }
+        else
+        {
+            services.AddScoped<Storage.IUploadStore, Storage.LocalUploadStore>();
+        }
         services.AddOptions<ServiceApiSettings>()
             .Bind(configuration.GetSection(ServiceApiSettings.SectionName));
 
@@ -66,6 +84,18 @@ public static class DependencyInjection
 
         // Lets go of unpaid online orders, closes delivered ones after their review days, retries refunds.
         services.AddHostedService<MarketplaceOrderJobService>();
+
+        // Marketplace news reaches Zuno's one bell in the Service API, through the key the APIs share.
+        // Queued and sent in the background; with no address or key it is skipped quietly.
+        services.Configure<ServiceNotificationSettings>(options =>
+        {
+            options.BaseUrl = configuration[$"{ServiceApiSettings.SectionName}:BaseUrl"] ?? string.Empty;
+            options.Key = configuration["InternalApi:Key"] ?? string.Empty;
+        });
+        services.AddHttpClient(AreaNotificationSender.ClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
+        services.AddSingleton<QueuedAreaNotifier>();
+        services.AddSingleton<IAreaNotifier>(sp => sp.GetRequiredService<QueuedAreaNotifier>());
+        services.AddHostedService<AreaNotificationSender>();
 
         // Read when the context is first built, not here, so a test host's own connection string is
         // the one used.

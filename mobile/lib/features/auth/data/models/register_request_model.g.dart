@@ -12,6 +12,7 @@ Map<String, dynamic> _$RegisterRequestModelToJson(
   'email': ?instance.email,
   'phoneNumber': ?instance.phoneNumber,
   'phoneCode': ?instance.phoneCode,
+  'firebaseIdToken': ?instance.firebaseIdToken,
   'password': instance.password,
   'firstName': instance.firstName,
   'lastName': instance.lastName,

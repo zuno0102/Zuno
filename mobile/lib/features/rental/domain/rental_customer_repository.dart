@@ -33,8 +33,13 @@ abstract class RentalCustomerRepository {
   /// Sends a one-time code to [phone] — refused, with words to show, when asked again too soon.
   Future<RentalPhoneCodeSent> sendPhoneCode(String phone);
 
-  /// Checks the code typed; refused, with words to show, when wrong or expired.
-  Future<void> verifyPhoneCode(String phone, String code);
+  /// Checks the typed [code], or Firebase's [firebaseIdToken] when Firebase sent the code; refused,
+  /// with words to show, when wrong or expired.
+  Future<void> verifyPhoneCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  });
 
   /// Starts paying online: the advance while it is awaited, otherwise what is due.
   Future<RentalCheckout> checkout(String orderId);

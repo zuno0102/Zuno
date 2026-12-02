@@ -17,6 +17,7 @@ import 'package:zuno/shared/widgets/app_messages.dart';
 import 'package:zuno/shared/widgets/app_permissions_link.dart';
 import 'package:zuno/shared/widgets/help_and_legal_links.dart';
 import 'package:zuno/shared/widgets/avatar_crop_screen.dart';
+import 'package:zuno/features/auth/presentation/widgets/delete_account_link.dart';
 
 /// The worker's own details, as a page of its own.
 ///
@@ -65,6 +66,8 @@ class WorkerProfileScreen extends ConsumerWidget {
               const AppPermissionsLink(),
               const SizedBox(height: 12),
               const HelpAndLegalLinks(),
+              const SizedBox(height: 12),
+              const DeleteAccountLink(),
             ],
           );
         },

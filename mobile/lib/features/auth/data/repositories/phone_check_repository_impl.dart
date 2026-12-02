@@ -35,6 +35,13 @@ class PhoneCheckRepositoryImpl implements PhoneCheckRepository {
   Future<PhoneCodeSent> sendMyCode(String phone) => _remote.sendMyCode(phone);
 
   @override
-  Future<User> verifyMyCode(String phone, String code) async =>
-      (await _remote.verifyMyCode(phone, code)).toEntity();
+  Future<User> verifyMyCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) async => (await _remote.verifyMyCode(
+    phone,
+    code: code,
+    firebaseIdToken: firebaseIdToken,
+  )).toEntity();
 }

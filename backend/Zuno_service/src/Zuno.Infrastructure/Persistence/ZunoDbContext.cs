@@ -83,8 +83,6 @@ public class ZunoDbContext(
 
     public DbSet<PhoneVerification> PhoneVerifications => Set<PhoneVerification>();
 
-    public DbSet<SmsSend> SmsSends => Set<SmsSend>();
-
     public DbSet<VacancyJobType> VacancyJobTypes => Set<VacancyJobType>();
 
     public DbSet<VacancyFeePlan> VacancyFeePlans => Set<VacancyFeePlan>();

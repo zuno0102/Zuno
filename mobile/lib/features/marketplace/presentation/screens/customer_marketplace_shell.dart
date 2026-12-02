@@ -1,3 +1,5 @@
+import 'package:zuno/features/notifications/domain/entities/app_notification.dart';
+import 'package:zuno/features/notifications/presentation/area_notification_opener.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zuno/core/theme/app_colors.dart';
@@ -29,12 +31,27 @@ class _CustomerMarketplaceShellState
   Widget build(BuildContext context) {
     final tabs = <Widget>[
       CustomerMarketplaceHomeTab(
-        // The app's one bell. Its notifications lead into the Service side, where they belong.
+        // The app's one bell. A rent or Marketplace order opens right here; a B2B answer on the
+        // orders tab, where the requests are; anything else on the Service side.
         notificationBell: NotificationBell(
           color: AppColors.onMedia,
-          onOpen: (_) => ref
-              .read(customerPanelChoiceProvider.notifier)
-              .choose(CustomerPanel.service),
+          onOpen: (notification) {
+            if (openAreaNotification(
+              context,
+              ref,
+              notification,
+              asBusiness: false,
+            )) {
+              return;
+            }
+            if (notification.target == NotificationTarget.marketplaceB2B) {
+              setState(() => _index = _ordersTab);
+              return;
+            }
+            ref
+                .read(customerPanelChoiceProvider.notifier)
+                .choose(CustomerPanel.service);
+          },
         ),
       ),
       const CustomerMarketplaceOrdersTab(),

@@ -29,16 +29,27 @@ public class RentFileStorageSettings
     public long MaxFileSizeBytes { get; set; } = 5 * 1024 * 1024;
 
     public long MaxVideoFileSizeBytes { get; set; } = 25 * 1024 * 1024;
+
+    /// <summary>
+    /// Where files are kept: <c>Local</c> (the disk under the content root; the default) or <c>S3</c>
+    /// (an S3-compatible bucket such as Cloudflare R2, kept across deploys and restarts).
+    /// </summary>
+    public string Provider { get; set; } = Storage.FileStorageProviders.Local;
+
+    /// <summary>The bucket, when <see cref="Provider"/> is <c>S3</c>.</summary>
+    public Storage.S3StorageSettings S3 { get; set; } = new();
+
+    public bool UsesS3 => string.Equals(Provider, Storage.FileStorageProviders.S3, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// Keeps rent item photos and videos under <c>{RootPath}/rentals/{itemId}/</c>.
+/// Keeps rent item photos and videos under <c>rentals/{itemId}/</c>, on the disk or in the bucket.
 /// </summary>
 /// <remarks>
 /// Every save gets a fresh random name, so a replaced photo is a new URL and the app's image cache can
 /// never keep showing the old one. The earlier file in that slot is cleared first.
 /// </remarks>
-public partial class RentMediaStorage(IHostEnvironment hostEnvironment, IOptions<RentFileStorageSettings> settings)
+public partial class RentMediaStorage(Storage.IUploadStore store, IOptions<RentFileStorageSettings> settings)
     : IRentMediaStorage
 {
     private const string Folder = "rentals";
@@ -67,11 +78,9 @@ public partial class RentMediaStorage(IHostEnvironment hostEnvironment, IOptions
             return;
         }
 
-        var path = Path.Combine(ItemDirectory(itemId), parts[1]);
-        if (File.Exists(path))
-        {
-            File.Delete(path);
-        }
+        // Synchronous by the interface's contract; ASP.NET Core has no synchronisation context, so
+        // waiting here cannot deadlock.
+        store.DeleteAsync($"{Folder}/{itemId}/{parts[1]}", CancellationToken.None).GetAwaiter().GetResult();
     }
 
     private async Task<string> SaveAsync(
@@ -83,25 +92,14 @@ public partial class RentMediaStorage(IHostEnvironment hostEnvironment, IOptions
             throw new ArgumentException("Unsupported file extension.", nameof(fileExtension));
         }
 
-        var directory = ItemDirectory(rentalItemId);
-        Directory.CreateDirectory(directory);
-
-        foreach (var earlier in Directory.EnumerateFiles(directory, $"{slotName}-*"))
-        {
-            File.Delete(earlier);
-        }
+        var folder = $"{Folder}/{rentalItemId}";
+        await store.DeleteMatchingAsync(folder, $"{slotName}-", cancellationToken);
 
         var fileName = $"{slotName}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(6)).ToLowerInvariant()}{extension}";
-        await using (var file = File.Create(Path.Combine(directory, fileName)))
-        {
-            await content.CopyToAsync(file, cancellationToken);
-        }
+        await store.WriteAsync($"{folder}/{fileName}", content, cancellationToken);
 
         return $"{settings.Value.PublicPath}/{Folder}/{rentalItemId}/{fileName}";
     }
-
-    private string ItemDirectory(Guid rentalItemId) =>
-        Path.Combine(hostEnvironment.ContentRootPath, settings.Value.RootPath, Folder, rentalItemId.ToString());
 
     [GeneratedRegex(@"^\.[a-z0-9]{1,5}$")]
     private static partial Regex SafeExtension();

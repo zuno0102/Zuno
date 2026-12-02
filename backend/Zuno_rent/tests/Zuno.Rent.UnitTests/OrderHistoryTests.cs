@@ -17,7 +17,7 @@ public class OrderHistoryTests : IDisposable
 
     private RentalOrderCreateHandlers Create => new(_rent.User, _rent.Db, TimeProvider.System);
 
-    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, TimeProvider.System);
+    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Notifier);
 
     private GetRentalOrderHistoryQueryHandler History => new(_rent.User, _rent.Db);
 
@@ -43,7 +43,7 @@ public class OrderHistoryTests : IDisposable
     {
         var due = (await new RentalOrderQueryHandlers(_rent.User, _rent.Db, _rent.Settings)
             .Handle(new GetRentalOrderQuery { Id = order }, default)).Balance;
-        await new RentalPaymentHandlers(_rent.User, _rent.Db, new FakePaymentGateway(), TimeProvider.System)
+        await new RentalPaymentHandlers(_rent.User, _rent.Db, new FakePaymentGateway(), TimeProvider.System, _rent.Notifier)
             .Handle(new RecordRentalPaymentCommand { Id = order, Method = "Cash", Amount = due }, default);
     }
 

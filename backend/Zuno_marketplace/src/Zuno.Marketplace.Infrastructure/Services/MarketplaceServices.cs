@@ -27,16 +27,27 @@ public class MarketplaceFileStorageSettings
     public string PublicPath { get; set; } = "/uploads";
 
     public long MaxFileSizeBytes { get; set; } = 5 * 1024 * 1024;
+
+    /// <summary>
+    /// Where files are kept: <c>Local</c> (the disk under the content root; the default) or <c>S3</c>
+    /// (an S3-compatible bucket such as Cloudflare R2, kept across deploys and restarts).
+    /// </summary>
+    public string Provider { get; set; } = Storage.FileStorageProviders.Local;
+
+    /// <summary>The bucket, when <see cref="Provider"/> is <c>S3</c>.</summary>
+    public Storage.S3StorageSettings S3 { get; set; } = new();
+
+    public bool UsesS3 => string.Equals(Provider, Storage.FileStorageProviders.S3, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
-/// Keeps post photos under <c>{RootPath}/marketplace/{postId}/</c>.
+/// Keeps post photos under <c>marketplace/{postId}/</c>, on the disk or in the bucket.
 /// </summary>
 /// <remarks>
 /// Every save gets a fresh random name, so a replaced photo is a new URL and the app's image cache can
 /// never keep showing the old one. The earlier file in that slot is cleared first.
 /// </remarks>
-public partial class MarketplaceMediaStorage(IHostEnvironment hostEnvironment, IOptions<MarketplaceFileStorageSettings> settings)
+public partial class MarketplaceMediaStorage(Storage.IUploadStore store, IOptions<MarketplaceFileStorageSettings> settings)
     : IMarketplaceMediaStorage
 {
     private const string Folder = "marketplace";
@@ -61,19 +72,11 @@ public partial class MarketplaceMediaStorage(IHostEnvironment hostEnvironment, I
             throw new ArgumentException("Unsupported file extension.", nameof(fileExtension));
         }
 
-        var directory = PostDirectory(ownerId);
-        Directory.CreateDirectory(directory);
-
-        foreach (var earlier in Directory.EnumerateFiles(directory, $"{slotName}-*"))
-        {
-            File.Delete(earlier);
-        }
+        var folder = $"{Folder}/{ownerId}";
+        await store.DeleteMatchingAsync(folder, $"{slotName}-", cancellationToken);
 
         var fileName = $"{slotName}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(6)).ToLowerInvariant()}{extension}";
-        await using (var file = File.Create(Path.Combine(directory, fileName)))
-        {
-            await content.CopyToAsync(file, cancellationToken);
-        }
+        await store.WriteAsync($"{folder}/{fileName}", content, cancellationToken);
 
         return $"{settings.Value.PublicPath}/{Folder}/{ownerId}/{fileName}";
     }
@@ -94,15 +97,10 @@ public partial class MarketplaceMediaStorage(IHostEnvironment hostEnvironment, I
             return;
         }
 
-        var path = Path.Combine(PostDirectory(postId), parts[1]);
-        if (File.Exists(path))
-        {
-            File.Delete(path);
-        }
+        // Synchronous by the interface's contract; ASP.NET Core has no synchronisation context, so
+        // waiting here cannot deadlock.
+        store.DeleteAsync($"{Folder}/{postId}/{parts[1]}", CancellationToken.None).GetAwaiter().GetResult();
     }
-
-    private string PostDirectory(Guid postId) =>
-        Path.Combine(hostEnvironment.ContentRootPath, settings.Value.RootPath, Folder, postId.ToString());
 
     [GeneratedRegex(@"^\.[a-z0-9]{1,5}$")]
     private static partial Regex SafeExtension();

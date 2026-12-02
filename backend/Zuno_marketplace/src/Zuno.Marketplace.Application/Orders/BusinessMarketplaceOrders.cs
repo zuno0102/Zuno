@@ -137,7 +137,8 @@ public class BusinessMarketplaceOrderHandlers(
     IServiceDirectory directory,
     MarketplaceReference reference,
     TimeProvider clock,
-    IOptions<MarketplaceSettings> settings) :
+    IOptions<MarketplaceSettings> settings,
+    IAreaNotifier notifier) :
     IRequestHandler<GetBusinessMarketplaceOrdersQuery, MarketplaceOrderPageDto>,
     IRequestHandler<GetBusinessMarketplaceOrderQuery, MarketplaceOrderDto>,
     IRequestHandler<ChangeMarketplaceOrderStatusCommand, MarketplaceOrderDto>,
@@ -219,6 +220,7 @@ public class BusinessMarketplaceOrderHandlers(
 
         dbContext.OrderEvents.Add(order.MoveTo(target, Business, ownerId, now));
         await dbContext.SaveChangesAsync(cancellationToken);
+        notifier.Notify(MarketplaceNotices.UpdatedBySeller(order));
         return await ReadAsync(order, cancellationToken);
     }
 
@@ -249,6 +251,7 @@ public class BusinessMarketplaceOrderHandlers(
         order.ShippedAt = now;
         dbContext.OrderEvents.Add(order.MoveTo(MarketplaceOrderStatus.Shipped, Business, ownerId, now, $"{courierName} · {trackingNumber}"));
         await dbContext.SaveChangesAsync(cancellationToken);
+        notifier.Notify(MarketplaceNotices.UpdatedBySeller(order));
         return await ReadAsync(order, cancellationToken);
     }
 

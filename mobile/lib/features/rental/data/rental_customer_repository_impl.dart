@@ -58,8 +58,15 @@ class RentalCustomerRepositoryImpl implements RentalCustomerRepository {
       _remote.sendPhoneCode(phone);
 
   @override
-  Future<void> verifyPhoneCode(String phone, String code) =>
-      _remote.verifyPhoneCode(phone, code);
+  Future<void> verifyPhoneCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) => _remote.verifyPhoneCode(
+    phone,
+    code: code,
+    firebaseIdToken: firebaseIdToken,
+  );
 
   @override
   Future<RentalCheckout> checkout(String orderId) async =>

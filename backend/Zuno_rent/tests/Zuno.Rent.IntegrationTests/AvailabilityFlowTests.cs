@@ -45,6 +45,7 @@ public class AvailabilityFlowTests(RentApiFactory factory) : IClassFixture<RentA
         startDate = Start,
         endDate = End,
         customerName = customer,
+        customerPhone = "9876543210",
         deliveryAddress = "Kakkanad",
     };
 

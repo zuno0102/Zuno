@@ -7012,46 +7012,6 @@ namespace Zuno.Rent.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Zuno.Rent.Domain.Entities.SmsSend", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<Guid?>("CreatedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("created_by");
-
-                    b.Property<DateTimeOffset>("CreatedDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_date");
-
-                    b.Property<bool>("IsDeleted")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_deleted");
-
-                    b.Property<Guid?>("ModifiedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("modified_by");
-
-                    b.Property<DateTimeOffset?>("ModifiedDate")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("modified_date");
-
-                    b.Property<DateTimeOffset>("SentAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("sent_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_sms_sends");
-
-                    b.HasIndex("SentAt")
-                        .HasDatabaseName("ix_sms_sends_sent_at");
-
-                    b.ToTable("sms_sends", (string)null);
-                });
-
             modelBuilder.Entity("Zuno.Rent.Domain.Entities.RefDistrict", b =>
                 {
                     b.HasOne("Zuno.Rent.Domain.Entities.RefState", "State")

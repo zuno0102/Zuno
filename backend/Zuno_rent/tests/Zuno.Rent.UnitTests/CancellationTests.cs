@@ -34,11 +34,11 @@ public class CancellationTests : IDisposable
 
     public void Dispose() => _rent.Dispose();
 
-    private RentalPaymentHandlers Payments => new(_rent.User, _rent.Db, _gateway, _clock);
+    private RentalPaymentHandlers Payments => new(_rent.User, _rent.Db, _gateway, _clock, _rent.Notifier);
 
-    private CustomerRentalOrderHandlers CustomerOrders => new(_rent.User, _rent.Db, new Directory(), _rent.Settings, _clock);
+    private CustomerRentalOrderHandlers CustomerOrders => new(_rent.User, _rent.Db, new Directory(), _rent.Settings, _clock, _rent.Notifier);
 
-    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, _clock);
+    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, _clock, _rent.Notifier);
 
     private RentalCancellationHandlers Cancellations => new(_rent.User, _rent.Db, _clock);
 

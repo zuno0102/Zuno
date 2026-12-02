@@ -105,13 +105,23 @@ class RentalCustomerRemoteDataSource {
       expiresInSeconds: (json['expiresInSeconds'] as num?)?.toInt() ?? 0,
       resendInSeconds: (json['resendInSeconds'] as num?)?.toInt() ?? 0,
       testCode: json['testCode'] as String?,
+      viaFirebase: json['provider'] == 'firebase',
     );
   });
 
-  Future<void> verifyPhoneCode(String phone, String code) => _run(() async {
+  /// Verifies with the typed [code], or with Firebase's [firebaseIdToken] when Firebase sent it.
+  Future<void> verifyPhoneCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) => _run(() async {
     await _dio.post<Map<String, dynamic>>(
       RentApi.rentalPhoneVerifyPath,
-      data: {'phone': phone, 'code': code},
+      data: {
+        'phone': phone,
+        'code': ?code,
+        'firebaseIdToken': ?firebaseIdToken,
+      },
     );
   });
 

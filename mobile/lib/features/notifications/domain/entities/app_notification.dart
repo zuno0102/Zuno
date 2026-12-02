@@ -29,6 +29,18 @@ enum NotificationTarget {
 
   /// A business–worker conversation; the id is the other side's profile.
   workChat,
+
+  /// A rent order; the id is the order. Opens it as the business or the customer, whoever is told.
+  rentalOrder,
+
+  /// A rent order's messages; the id is the order.
+  rentalOrderChat,
+
+  /// A Marketplace order; the id is the order.
+  marketplaceOrder,
+
+  /// A Marketplace B2B request; the id is the request, shown in its list.
+  marketplaceB2B,
   unknown;
 
   /// Maps the server's name onto a target. Anything unrecognised becomes [unknown].
@@ -48,6 +60,10 @@ enum NotificationTarget {
     'Payouts' => payouts,
     'Profile' => profile,
     'WorkChat' => workChat,
+    'RentalOrder' => rentalOrder,
+    'RentalOrderChat' => rentalOrderChat,
+    'MarketplaceOrder' => marketplaceOrder,
+    'MarketplaceB2B' => marketplaceB2B,
     _ => unknown,
   };
 
@@ -56,6 +72,7 @@ enum NotificationTarget {
     booking || bookingRating || bookingChat => true,
     hiringPost || hiringPostApplicants || vacancyApplicants => true,
     payouts || workChat => true,
+    rentalOrder || rentalOrderChat || marketplaceOrder => true,
     _ => false,
   };
 }

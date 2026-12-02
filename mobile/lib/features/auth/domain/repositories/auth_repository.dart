@@ -14,6 +14,9 @@ abstract interface class AuthRepository {
 
     /// The SMS code sent to [phoneNumber], when the server checks the number at sign-up.
     String? phoneCode,
+
+    /// Google's proof of [phoneNumber], in place of [phoneCode] when Firebase sent the code.
+    String? firebaseIdToken,
   });
 
   Future<AuthTokens> login({
@@ -34,6 +37,9 @@ abstract interface class AuthRepository {
     required String currentPassword,
     required String newPassword,
   });
+
+  /// Deletes the signed-in account for good; [password] is asked again.
+  Future<void> deleteMyAccount({required String password});
 
   /// Uploads or replaces the signed-in account's own picture.
   ///

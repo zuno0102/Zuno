@@ -1,3 +1,5 @@
+import 'package:zuno/features/rental/presentation/providers/rental_customer_providers.dart';
+import 'package:zuno/features/notifications/presentation/area_notification_opener.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -74,6 +76,11 @@ class _CustomerDashboardShellState
   /// cannot say where it leads has already been read by the time it gets here, so the fallback is
   /// about not stranding somebody, not about delivering the news.
   void _openNotification(AppNotification notification) {
+    // A rent or Marketplace order opens on top, as the customer.
+    if (openAreaNotification(context, ref, notification, asBusiness: false)) {
+      return;
+    }
+
     switch (notification.target) {
       case NotificationTarget.booking:
       case NotificationTarget.bookingRating:
@@ -95,6 +102,12 @@ class _CustomerDashboardShellState
           _index = _bookingsTab;
           _bookingsSection = CustomerBookingsHub.bookingsTab;
         });
+
+      // A B2B answer is with the buyer's Marketplace requests.
+      case NotificationTarget.marketplaceB2B:
+        ref
+            .read(customerPanelChoiceProvider.notifier)
+            .choose(CustomerPanel.marketplace);
 
       default:
         setState(() => _index = _homeTab);

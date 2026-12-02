@@ -46,7 +46,7 @@ public class B2BRequestTests
 
         public FakeServiceDirectory Directory { get; } = new();
 
-        public MarketplaceB2BRequestHandlers Handlers => new(Test.User, Test.Db, Directory, Test.Reference, Test.Clock, Test.Settings);
+        public MarketplaceB2BRequestHandlers Handlers => new(Test.User, Test.Db, Directory, Test.Reference, Test.Clock, Test.Settings, Test.Notifier);
 
         public Task<MarketplaceB2BRequestDto> AskAsync(int quantity = 500, Guid? buyer = null)
         {
@@ -206,5 +206,42 @@ public class B2BRequestTests
         plan.Price.Should().Be(199m);
         plan.DurationDays.Should().Be(30);
         plan.IsDefault.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task A_Request_Tells_The_Seller_And_The_Answer_Tells_The_Buyer()
+    {
+        using var scene = new Scene();
+
+        var asked = await scene.AskAsync();
+        var request = scene.Test.Notifier.Sent.Should().ContainSingle().Subject;
+        request.UserIds.Should().Equal(TestMarketplace.OwnerA);
+        request.Kind.Should().Be("MarketplaceB2BRequested");
+        request.Body.Should().Be("Kumar Traders asked for 500 kg of " + scene.Lot.Title + ".");
+        request.Target.Should().Be("MarketplaceB2B");
+        request.TargetId.Should().Be(asked.Id);
+
+        scene.Test.Notifier.Sent.Clear();
+        await scene.RespondAsync(asked.Id, accept: true);
+
+        var answer = scene.Test.Notifier.Sent.Should().ContainSingle().Subject;
+        answer.UserIds.Should().Equal(Buyer);
+        answer.Kind.Should().Be("MarketplaceB2BAnswered");
+        answer.Title.Should().Be("B2B request accepted");
+        answer.Body.Should().Contain("They may call you.");
+    }
+
+    [Fact]
+    public async Task A_Declined_Request_Tells_The_Buyer_Without_A_Sellers_Name()
+    {
+        using var scene = new Scene();
+        var asked = await scene.AskAsync();
+        scene.Test.Notifier.Sent.Clear();
+
+        await scene.RespondAsync(asked.Id, accept: false);
+
+        var answer = scene.Test.Notifier.Sent.Should().ContainSingle().Subject;
+        answer.Title.Should().Be("B2B request declined");
+        answer.Body.Should().StartWith("The seller declined your request for ");
     }
 }

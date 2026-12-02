@@ -163,6 +163,7 @@ class RentalPhoneCodeSent {
     this.expiresInSeconds = 0,
     this.resendInSeconds = 0,
     this.testCode,
+    this.viaFirebase = false,
   });
 
   final String phone;
@@ -172,4 +173,7 @@ class RentalPhoneCodeSent {
 
   /// The code itself, only while no SMS is really sent — shown so it can be typed in.
   final String? testCode;
+
+  /// The server sent nothing: the app asks Firebase for the code.
+  final bool viaFirebase;
 }

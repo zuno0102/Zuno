@@ -72,4 +72,16 @@ public enum NotificationTarget : short
     /// worker reading it, the worker profile for a business.
     /// </summary>
     WorkChat = 60,
+
+    /// <summary>A rent order, in the Rent API; the id is the order.</summary>
+    RentalOrder = 70,
+
+    /// <summary>A rent order's messages; the id is the order.</summary>
+    RentalOrderChat = 71,
+
+    /// <summary>A Marketplace order, in the Marketplace API; the id is the order.</summary>
+    MarketplaceOrder = 80,
+
+    /// <summary>A Marketplace B2B request; the id is the request.</summary>
+    MarketplaceB2B = 81,
 }

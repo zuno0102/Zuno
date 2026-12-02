@@ -9,16 +9,22 @@ public class PhoneOtpSettings
 
     /// <summary>
     /// <c>Off</c>: no code is asked for, as before this check existed. <c>Test</c>: no SMS is sent
-    /// and the code goes back to the app to show, for local runs. <c>Fast2Sms</c>: a real SMS.
+    /// and the code goes back to the app to show, for local runs and tests. <c>Firebase</c>: the app
+    /// has Google send and check the code, and the server checks Google's signed proof. Another
+    /// provider fits in as one more mode with its own <c>IPhoneOtpSender</c>.
     /// </summary>
     [Required]
     public string Mode { get; set; } = PhoneOtpModes.Off;
 
-    /// <summary>The Fast2SMS API key. A secret: set in the host's environment, never in a file in the repo.</summary>
-    public string? Fast2SmsApiKey { get; set; }
+    /// <summary>
+    /// The Firebase project whose phone sign-in proves the number (Mode <c>Firebase</c>). Not a secret:
+    /// only tokens Google signed for this project are accepted.
+    /// </summary>
+    public string? FirebaseProjectId { get; set; }
 
-    [Required]
-    public string Fast2SmsUrl { get; set; } = "https://www.fast2sms.com/dev/bulkV2";
+    /// <summary>How old a Firebase proof may be, from the moment the code was typed.</summary>
+    [Range(1, 60)]
+    public int FirebaseProofMinutes { get; set; } = 10;
 
     [Range(4, 8)]
     public int CodeLength { get; set; } = 6;
@@ -43,10 +49,6 @@ public class PhoneOtpSettings
     [Range(1, 100)]
     public int MaxSendsPerNumberPerHour { get; set; } = 10;
 
-    /// <summary>The most SMS sent in one India day, so fake sign-ups can't empty the provider's wallet.</summary>
-    [Range(1, 100000)]
-    public int MaxSmsPerDay { get; set; } = 120;
-
     public bool IsOn => Mode != PhoneOtpModes.Off;
 }
 
@@ -56,7 +58,10 @@ public static class PhoneOtpModes
 
     public const string Test = "Test";
 
-    public const string Fast2Sms = "Fast2Sms";
+    public const string Firebase = "Firebase";
 
-    public static readonly string[] All = [Off, Test, Fast2Sms];
+    public static readonly string[] All = [Off, Test, Firebase];
+
+    /// <summary>A provider removed in 1.26; a host still set to it runs as <see cref="Off"/>.</summary>
+    public const string RemovedFast2Sms = "Fast2Sms";
 }

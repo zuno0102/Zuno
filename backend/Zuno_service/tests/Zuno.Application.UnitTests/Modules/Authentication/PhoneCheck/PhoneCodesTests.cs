@@ -19,7 +19,6 @@ public class PhoneCodesTests
     private const string Phone = "9847043210";
 
     private readonly List<PhoneVerification> _rows = [];
-    private readonly List<SmsSend> _sends = [];
     private readonly List<User> _users = [];
     private readonly Mock<IApplicationDbContext> _db = new();
     private readonly Mock<IDateTimeProvider> _clock = new();
@@ -41,13 +40,14 @@ public class PhoneCodesTests
     {
         _users.Add(_me);
         _db.Setup(d => d.PhoneVerifications).Returns(() => TestDbSet.Over(_rows));
-        _db.Setup(d => d.SmsSends).Returns(() => TestDbSet.Over(_sends));
         _db.Setup(d => d.Users).Returns(() => TestDbSet.Over(_users));
         _clock.Setup(c => c.UtcNow).Returns(() => _now);
         _currentUser.Setup(c => c.UserId).Returns(_me.Id);
     }
 
-    private PhoneCodes Codes() => new(_db.Object, _sender, Options.Create(_settings), _clock.Object);
+    private readonly Mock<IFirebasePhoneProof> _firebase = new();
+
+    private PhoneCodes Codes() => new(_db.Object, _sender, Options.Create(_settings), _clock.Object, _firebase.Object);
 
     private MyPhoneHandlers Mine() => new(_currentUser.Object, _db.Object, _clock.Object, Codes());
 
@@ -55,13 +55,13 @@ public class PhoneCodesTests
         Codes().SendAsync(PhoneVerificationFields.SignUpOwner, Phone, CancellationToken.None);
 
     private Task Check(string? code) =>
-        Codes().CheckAsync(PhoneVerificationFields.SignUpOwner, Phone, code, CancellationToken.None);
+        Codes().CheckAsync(PhoneVerificationFields.SignUpOwner, Phone, code, null, CancellationToken.None);
 
     private static async Task<string> Says(Func<Task> act) =>
         (await act.Should().ThrowAsync<DomainException>()).Which.Message;
 
     [Fact]
-    public async Task Send_SendsASixDigitCodeAndCountsTheSms()
+    public async Task Send_SendsASixDigitCode()
     {
         var sent = await SendSignUp();
 
@@ -71,7 +71,6 @@ public class PhoneCodesTests
         sent.ExpiresInSeconds.Should().Be(300);
         sent.ResendInSeconds.Should().Be(30);
         sent.TestCode.Should().Be(_sender.LastCode, "the test sender shows the code");
-        _sends.Should().ContainSingle();
         _rows.Single().CodeHash.Should().NotContain(_sender.LastCode!, "only a hash of the code is kept");
     }
 
@@ -104,29 +103,6 @@ public class PhoneCodesTests
 
         (await Says(SendSignUp)).Should().Be("Too many codes were sent to this number. Try again in an hour.");
         _sender.Sent.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Send_PastTheDaysSmsCap_SaysTheSmsCouldNotBeSent()
-    {
-        _settings.MaxSmsPerDay = 2;
-        _sends.Add(new SmsSend { SentAt = _now.AddHours(-1) });
-        _sends.Add(new SmsSend { SentAt = _now.AddHours(-2) });
-
-        (await Says(SendSignUp)).Should().Be(PhoneCodes.CouldNotSend);
-        _sender.Sent.Should().BeEmpty();
-    }
-
-    [Fact]
-    public async Task Send_YesterdaysSmsInIndiaDontCountTowardsTodaysCap()
-    {
-        _settings.MaxSmsPerDay = 1;
-        // 11:50 PM yesterday in India: the day before, though only 5 h 40 min ago.
-        _sends.Add(new SmsSend { SentAt = new DateTimeOffset(2026, 11, 30, 18, 20, 0, TimeSpan.Zero) });
-
-        await SendSignUp();
-
-        _sender.Sent.Should().ContainSingle();
     }
 
     [Fact]
@@ -187,6 +163,66 @@ public class PhoneCodesTests
         await Check($" {_sender.LastCode} ");
 
         _rows.Single().CodeHash.Should().BeNull();
+    }
+
+    // ---- Firebase ------------------------------------------------------------------------------
+
+    [Fact]
+    public async Task Firebase_Send_SendsNothingHereAndTellsTheAppToUseFirebase()
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+
+        var sent = await SendSignUp();
+
+        sent.Provider.Should().Be(PhoneCodeProviders.Firebase);
+        sent.Phone.Should().Be(Phone);
+        sent.TestCode.Should().BeNull();
+        _sender.Sent.Should().BeEmpty();
+        _rows.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Firebase_Check_AProofForTheSameNumber_IsAccepted()
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+        _firebase.Setup(f => f.VerifiedPhoneAsync("token", It.IsAny<CancellationToken>())).ReturnsAsync(Phone);
+
+        await Codes().CheckAsync(PhoneVerificationFields.SignUpOwner, Phone, null, "token", CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Firebase_Check_AProofForAnotherNumber_IsRefused()
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+        _firebase.Setup(f => f.VerifiedPhoneAsync("token", It.IsAny<CancellationToken>())).ReturnsAsync("9000000001");
+
+        var act = () => Codes().CheckAsync(PhoneVerificationFields.SignUpOwner, Phone, null, "token", CancellationToken.None);
+
+        (await Says(act)).Should().Be(PhoneCodes.OtherNumber);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task Firebase_Check_NoProof_AsksForTheCode(string? token)
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+
+        var act = () => Codes().CheckAsync(PhoneVerificationFields.SignUpOwner, Phone, "123456", token, CancellationToken.None);
+
+        (await Says(act)).Should().Be(PhoneCodes.CodeMissing);
+    }
+
+    [Fact]
+    public async Task Firebase_ConfirmMyPhone_AProofConfirmsTheAccountsNumber()
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+        _firebase.Setup(f => f.VerifiedPhoneAsync("token", It.IsAny<CancellationToken>())).ReturnsAsync(Phone);
+
+        var user = await Mine().Handle(new VerifyMyPhoneCommand { Phone = Phone, FirebaseIdToken = "token" }, CancellationToken.None);
+
+        user.PhoneNumber.Should().Be(Phone);
+        user.PhoneNumberConfirmed.Should().BeTrue();
     }
 
     [Theory]

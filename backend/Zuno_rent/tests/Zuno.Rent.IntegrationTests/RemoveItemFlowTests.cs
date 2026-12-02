@@ -36,6 +36,9 @@ public class RemoveItemFlowTests(RentApiFactory factory) : IClassFixture<RentApi
         var removed = await owner.DeleteAsync($"/api/v1/business/rentals/{id}");
 
         removed.StatusCode.Should().Be(HttpStatusCode.NoContent, await removed.Content.ReadAsStringAsync());
-        (await owner.GetAsync($"/api/v1/business/rentals/{id}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        // Gone from the business's own list (there is no page for one item to ask for).
+        var list = await owner.GetAsync("/api/v1/business/rentals");
+        list.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await list.Content.ReadAsStringAsync()).Should().NotContain(id!);
     }
 }

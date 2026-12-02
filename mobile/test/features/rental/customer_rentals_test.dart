@@ -7,6 +7,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zuno/shared/widgets/banner_carousel.dart';
 import 'package:zuno/shared/widgets/primary_button.dart';
 import 'package:zuno/core/payments/razorpay_checkout.dart';
+import 'package:zuno/core/phone_verification/phone_verifier.dart';
+import 'package:zuno/core/phone_verification/phone_verifier_provider.dart';
+import 'package:zuno/features/rental/presentation/widgets/rental_phone_verify_field.dart';
+
+import '../../core/fake_phone_verifier.dart';
 import 'package:zuno/core/utils/formatting.dart';
 import 'package:zuno/features/auth/domain/entities/user.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_notifier.dart';
@@ -183,6 +188,12 @@ class _FakeCustomerRepository implements RentalCustomerRepository {
   String? verifiedNumber = '9876543210';
   final codesSent = <String>[];
 
+  /// The server leaves sending to Firebase (provider firebase).
+  bool viaFirebase = false;
+
+  /// Firebase proofs the app handed over instead of a code.
+  final proofs = <String>[];
+
   @override
   Future<String?> verifiedPhone() async => verifiedNumber;
 
@@ -195,13 +206,23 @@ class _FakeCustomerRepository implements RentalCustomerRepository {
     return RentalPhoneCodeSent(
       phone: phone,
       expiresInSeconds: 300,
-      resendInSeconds: 30,
-      testCode: '123456',
+      resendInSeconds: viaFirebase ? 0 : 30,
+      testCode: viaFirebase ? null : '123456',
+      viaFirebase: viaFirebase,
     );
   }
 
   @override
-  Future<void> verifyPhoneCode(String phone, String code) async {
+  Future<void> verifyPhoneCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) async {
+    if (firebaseIdToken != null) {
+      proofs.add(firebaseIdToken);
+      verifiedNumber = phone;
+      return;
+    }
     if (code != '123456') {
       throw Exception('That code is not right. 2 tries left.');
     }
@@ -513,6 +534,7 @@ _pump(
   RentalPaymentWindow? window,
   void Function(_FakeCustomerRepository repository)? setUp,
   void Function(_FakeCustomerGateway gateway)? setUpGateway,
+  PhoneVerifier? verifier,
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -529,6 +551,7 @@ _pump(
       overrides: [
         authProvider.overrideWith(_SignedInCustomer.new),
         rentalCustomerRepositoryProvider.overrideWithValue(repository),
+        if (verifier != null) phoneVerifierProvider.overrideWithValue(verifier),
         rentalPaymentWindowProvider.overrideWithValue(
           window ??
               (checkout, payee) async =>
@@ -919,6 +942,59 @@ void main() {
       },
     );
 
+    testWidgets(
+      'a code Firebase sent is checked by Firebase, and its proof verifies',
+      (tester) async {
+        final firebase = FakePhoneVerifier();
+        final controller = TextEditingController(text: '9123456789');
+        addTearDown(controller.dispose);
+        String? verified;
+        final (repository, _, _) = await _pump(
+          tester,
+          StatefulBuilder(
+            builder: (context, setState) => RentalPhoneVerifyField(
+              controller: controller,
+              verifiedPhone: verified,
+              onVerified: (phone) => setState(() => verified = phone),
+            ),
+          ),
+          setUp: (repository) => repository
+            ..verifiedNumber = null
+            ..viaFirebase = true,
+          verifier: firebase,
+        );
+
+        await tester.tap(find.byKey(const ValueKey('booking-send-code')));
+        await tester.pumpAndSettle();
+        expect(repository.codesSent, ['9123456789']);
+        expect(firebase.sent, ['9123456789']);
+        expect(find.text('Resend in 30s'), findsOneWidget);
+        expect(find.byKey(const ValueKey('booking-test-code')), findsNothing);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('booking-otp')),
+          '111111',
+        );
+        await tester.tap(find.byKey(const ValueKey('booking-verify')));
+        await tester.pumpAndSettle();
+        expect(find.text(PhoneVerificationMessages.wrongCode), findsOneWidget);
+        expect(repository.proofs, isEmpty);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('booking-otp')),
+          '654321',
+        );
+        await tester.tap(find.byKey(const ValueKey('booking-verify')));
+        await tester.pumpAndSettle();
+        expect(repository.proofs, ['proof-654321']);
+        expect(verified, '9123456789');
+        expect(
+          find.byKey(const ValueKey('booking-phone-verified')),
+          findsOneWidget,
+        );
+      },
+    );
+
     testWidgets('a new number is verified with the code before it books', (
       tester,
     ) async {
@@ -965,10 +1041,7 @@ void main() {
       await tester.tap(send);
       await tester.pumpAndSettle();
       expect(repository.codesSent, ['9123456789']);
-      expect(
-        find.text('Test code: 123456 (SMS will come later)'),
-        findsOneWidget,
-      );
+      expect(find.text('Test code: 123456'), findsOneWidget);
       expect(find.text('Resend in 30s'), findsOneWidget);
 
       // A wrong code is said under the box.

@@ -21,6 +21,7 @@ using Zuno.Api.RateLimiting;
 using Zuno.Application;
 using Zuno.Application.Common.Settings;
 using Zuno.Infrastructure;
+using Zuno.Infrastructure.Storage;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -232,13 +233,22 @@ app.UseHttpsRedirection();
 
 app.UseCors(WebClientCorsPolicy);
 
-var uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, fileStorageSettings.RootPath);
-Directory.CreateDirectory(uploadsDirectory);
-app.UseStaticFiles(new StaticFileOptions
+if (fileStorageSettings.UsesS3)
 {
-    FileProvider = new PhysicalFileProvider(uploadsDirectory),
-    RequestPath = fileStorageSettings.PublicPath,
-});
+    // Files live in the bucket: every /uploads address (the app's, and every one stored in the
+    // database) is sent on to the bucket's public copy.
+    app.UseUploadRedirect(fileStorageSettings.PublicPath, fileStorageSettings.S3);
+}
+else
+{
+    var uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, fileStorageSettings.RootPath);
+    Directory.CreateDirectory(uploadsDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(uploadsDirectory),
+        RequestPath = fileStorageSettings.PublicPath,
+    });
+}
 
 app.UseRateLimiter();
 

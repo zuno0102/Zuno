@@ -46,6 +46,9 @@ internal sealed class TestRent : IDisposable
     /// <summary>The plan check the Service API makes; allows by default.</summary>
     public FakePlanGate PlanGate { get; } = new();
 
+    /// <summary>What the handlers asked to tell the bell, in order.</summary>
+    public FakeNotifier Notifier { get; } = new();
+
     public SaveRentalItemHandlers SaveHandlers => new(User, Db, Settings, PlanGate);
 
     public RentalItemMediaHandlers MediaHandlers => new(User, Db, Storage);
@@ -128,6 +131,14 @@ internal sealed class FakePlanGate : IServicePlanGate
         Asked.Add(liveHere);
         return RefuseWith is { } reason ? throw new Zuno.Rent.Domain.Exceptions.PlanLimitException(reason) : Task.CompletedTask;
     }
+}
+
+/// <summary>Keeps every notice handed over, so a test can say who was told what.</summary>
+internal sealed class FakeNotifier : IAreaNotifier
+{
+    public List<AreaNotice> Sent { get; } = [];
+
+    public void Notify(AreaNotice notice) => Sent.Add(notice);
 }
 
 internal sealed class FakeCurrentUser : ICurrentUser

@@ -42,8 +42,6 @@ public interface IRentDbContext
 
     DbSet<RentalPhoneVerification> RentalPhoneVerifications { get; }
 
-    DbSet<SmsSend> SmsSends { get; }
-
     DbSet<RentalAdvanceTypeOption> RentalAdvanceTypes { get; }
 
     DbSet<RentalPaymentMethodOption> RentalPaymentMethods { get; }
@@ -104,12 +102,22 @@ public record ServiceBusiness(string Name, string? LogoUrl, bool IsVerified, str
 public interface IPhoneOtpSender
 {
     /// <summary>
-    /// No message is really sent, so the code goes back to the app to show — the test sender, used
-    /// until an SMS provider is added.
+    /// No message is really sent, so the code goes back to the app to show: the test sender, for
+    /// local runs and tests. Live, Firebase sends the code from the app instead.
     /// </summary>
     bool ShowsCode { get; }
 
     Task SendAsync(string phone, string code, CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Checks the proof Firebase gives the app once the customer typed the right SMS code: a token
+/// Google signed for this project, naming the phone number it confirmed.
+/// </summary>
+public interface IFirebasePhoneProof
+{
+    /// <summary>The 10-digit mobile the token proves; throws a <c>DomainException</c> the customer can read otherwise.</summary>
+    Task<string> VerifiedPhoneAsync(string idToken, CancellationToken cancellationToken);
 }
 
 /// <summary>Who is calling, read from the shared login's token.</summary>

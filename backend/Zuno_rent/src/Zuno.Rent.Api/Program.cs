@@ -12,6 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 using Zuno.Rent.Api.Common;
 using Zuno.Rent.Application;
 using Zuno.Rent.Infrastructure;
+using Zuno.Rent.Infrastructure.Storage;
 using Zuno.Rent.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -155,13 +156,22 @@ if (!app.Environment.IsDevelopment())
 
 app.UseCors(WebClientCorsPolicy);
 
-var uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, fileStorage.RootPath);
-Directory.CreateDirectory(uploadsDirectory);
-app.UseStaticFiles(new StaticFileOptions
+if (fileStorage.UsesS3)
 {
-    FileProvider = new PhysicalFileProvider(uploadsDirectory),
-    RequestPath = fileStorage.PublicPath,
-});
+    // Files live in the bucket: every /uploads address (the app's, and every one stored in the
+    // database) is sent on to the bucket's public copy.
+    app.UseUploadRedirect(fileStorage.PublicPath, fileStorage.S3);
+}
+else
+{
+    var uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, fileStorage.RootPath);
+    Directory.CreateDirectory(uploadsDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(uploadsDirectory),
+        RequestPath = fileStorage.PublicPath,
+    });
+}
 
 // After sign-in is read, so a limit can count per person rather than only per address.
 app.UseAuthentication();
@@ -175,12 +185,12 @@ await app.Services.MigrateRentDatabaseAsync();
 
 // Test codes are shown in the app, so they prove nothing about the number: fine to try the flow,
 // not protection against fake bookings. Said at every start outside Development until the host is
-// switched to Fast2Sms (PhoneOtp__Mode and PhoneOtp__Fast2SmsApiKey).
+// switched to Firebase (PhoneOtp__Mode and PhoneOtp__FirebaseProjectId).
 if (!app.Environment.IsDevelopment()
     && app.Services.GetRequiredService<IOptions<Zuno.Rent.Application.Common.PhoneOtpSettings>>().Value.Mode
         == Zuno.Rent.Application.Common.PhoneOtpModes.Test)
 {
-    app.Logger.LogWarning("PhoneOtp:Mode is Test: booking codes are shown in the app and no SMS is sent. Set PhoneOtp:Mode to Fast2Sms, with its key, to send real SMS.");
+    app.Logger.LogWarning("PhoneOtp:Mode is Test: booking codes are shown in the app and no SMS is sent. Set PhoneOtp:Mode to Firebase, with its project id, to check numbers by SMS.");
 }
 
 app.Run();

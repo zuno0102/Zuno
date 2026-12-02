@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:zuno/core/error/app_exceptions.dart';
+import 'package:zuno/core/phone_verification/phone_verifier.dart';
+import 'package:zuno/core/phone_verification/phone_verifier_provider.dart';
 import 'package:zuno/features/auth/data/datasources/phone_check_remote_datasource.dart';
 import 'package:zuno/features/auth/data/models/register_request_model.dart';
 import 'package:zuno/features/auth/domain/entities/auth_tokens.dart';
@@ -19,7 +21,10 @@ import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
 import 'package:zuno/features/auth/presentation/providers/phone_check_providers.dart';
 import 'package:zuno/features/auth/presentation/screens/register_screen.dart';
 import 'package:zuno/features/auth/presentation/widgets/phone_confirm_prompt.dart';
+import 'package:zuno/features/auth/presentation/widgets/phone_confirm_sheet.dart';
 import 'package:zuno/features/auth/presentation/widgets/phone_confirm_status.dart';
+
+import '../../core/fake_phone_verifier.dart';
 
 User _user({bool confirmed = false, String? phone = '9847043210'}) => User(
   id: 'u1',
@@ -39,11 +44,17 @@ const _sent = PhoneCodeSent(
 );
 
 class _FakeAuth implements AuthRepository {
+  @override
+  Future<void> deleteMyAccount({required String password}) async {}
+
   _FakeAuth({this.signedIn});
 
   /// Who a restored session is; set once an account has been made.
   User? signedIn;
   final registered = <String?>[];
+
+  /// Firebase proofs sent with a sign-up, in place of a code.
+  final registeredProofs = <String?>[];
 
   /// What the server says to the code on register; null means it is right.
   String? refuseCode;
@@ -57,10 +68,12 @@ class _FakeAuth implements AuthRepository {
     required String lastName,
     required String role,
     String? phoneCode,
+    String? firebaseIdToken,
   }) async {
     registered.add(phoneCode);
+    registeredProofs.add(firebaseIdToken);
     if (refuseCode != null) throw UnknownAppException(refuseCode!);
-    signedIn = _user(confirmed: phoneCode != null);
+    signedIn = _user(confirmed: phoneCode != null || firebaseIdToken != null);
     return AuthTokens(
       accessToken: 'a',
       refreshToken: 'r',
@@ -124,6 +137,9 @@ class _FakePhoneCheck implements PhoneCheckRepository {
   PhoneCodeSent signUp = _sent;
   AccountPhone mine;
   int signUpCalls = 0;
+
+  /// Who sends the signed-in account's code.
+  PhoneCodeProvider myProvider = PhoneCodeProvider.sms;
   int myPhoneReads = 0;
   final sentTo = <String>[];
   final verified = <String>[];
@@ -159,13 +175,18 @@ class _FakePhoneCheck implements PhoneCheckRepository {
       phone: phone,
       expiresInSeconds: 300,
       resendInSeconds: 30,
+      provider: myProvider,
     );
   }
 
   @override
-  Future<User> verifyMyCode(String phone, String code) async {
+  Future<User> verifyMyCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) async {
     if (refuseCode != null) throw UnknownAppException(refuseCode!);
-    verified.add('$phone:$code');
+    verified.add('$phone:${code ?? 'firebase:$firebaseIdToken'}');
     mine = AccountPhone(phone: phone, confirmed: true, checkOn: true);
     onVerified?.call();
     return _user(confirmed: true, phone: phone);
@@ -412,7 +433,58 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // The sheet waits for the screen to stay clear for a moment before it opens.
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
     }
+
+    testWidgets('waits for another sheet opened at the same time to close', (
+      tester,
+    ) async {
+      tallScreen(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(auth),
+            phoneCheckRepositoryProvider.overrideWithValue(phoneCheck),
+          ],
+          child: MaterialApp(
+            home: PhoneConfirmPrompt(
+              child: Builder(
+                builder: (context) {
+                  // Like the area sheet a new customer gets on the first frame.
+                  WidgetsBinding.instance.addPostFrameCallback(
+                    (_) => showModalBottomSheet<void>(
+                      context: context,
+                      builder: (_) => const SizedBox(
+                        height: 200,
+                        child: Text('Find services near you'),
+                      ),
+                    ),
+                  );
+                  return const Scaffold(body: SizedBox());
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Find services near you'), findsOneWidget);
+      expect(find.text('Confirm your mobile number'), findsNothing);
+
+      // The other sheet closes: the mobile one follows on a clear screen.
+      Navigator.of(tester.element(find.text('Find services near you'))).pop();
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Find services near you'), findsNothing);
+      expect(find.text('Confirm your mobile number'), findsOneWidget);
+    });
 
     setUp(() {
       auth = _FakeAuth(signedIn: _user());
@@ -594,6 +666,190 @@ void main() {
         const AccountPhone(confirmed: false, checkOn: true),
       );
       expect(find.textContaining('Mobile'), findsNothing);
+    });
+  });
+
+  group('Firebase sends the code', () {
+    late FakePhoneVerifier firebase;
+
+    Future<ProviderContainer> openSignUp(WidgetTester tester) async {
+      tallScreen(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(auth),
+            phoneCheckRepositoryProvider.overrideWithValue(phoneCheck),
+            phoneVerifierProvider.overrideWithValue(firebase),
+          ],
+          child: const MaterialApp(home: RegisterScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Priya');
+      await tester.enterText(fields.at(1), 'Nair');
+      await tester.enterText(fields.at(2), 'priya.nair@example.com');
+      await tester.enterText(fields.at(3), '98470 43210');
+      await tester.enterText(fields.at(4), 'Strong@123');
+      await tester.tap(find.text('Sign up'));
+      await tester.pumpAndSettle();
+      return ProviderScope.containerOf(
+        tester.element(find.byType(RegisterScreen)),
+      );
+    }
+
+    setUp(() {
+      auth = _FakeAuth();
+      phoneCheck = _FakePhoneCheck();
+      phoneCheck.signUp = const PhoneCodeSent(
+        required: true,
+        phone: '9847043210',
+        provider: PhoneCodeProvider.firebase,
+      );
+      firebase = FakePhoneVerifier();
+    });
+
+    testWidgets('sign-up: Firebase is asked for the code, with a Resend wait', (
+      tester,
+    ) async {
+      await openSignUp(tester);
+
+      expect(firebase.sent, ['9847043210']);
+      expect(find.text('Verify your mobile'), findsOneWidget);
+      expect(find.text('Resend in 30s'), findsOneWidget);
+      expect(find.byKey(const ValueKey('phone-test-code')), findsNothing);
+    });
+
+    testWidgets(
+      'sign-up: the right code sends the Firebase proof, not the code',
+      (tester) async {
+        final container = await openSignUp(tester);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('phone-code')),
+          '654321',
+        );
+        await tester.tap(find.text('Verify and create account'));
+        await tester.pumpAndSettle();
+
+        expect(firebase.confirmed, ['654321']);
+        expect(auth.registered, [null]);
+        expect(auth.registeredProofs, ['proof-654321']);
+        expect(container.read(authProvider).value, isA<AuthAuthenticated>());
+      },
+    );
+
+    testWidgets(
+      'sign-up: a wrong code shows the Firebase message, and nothing is made',
+      (tester) async {
+        await openSignUp(tester);
+
+        await tester.enterText(
+          find.byKey(const ValueKey('phone-code')),
+          '111111',
+        );
+        await tester.tap(find.text('Verify and create account'));
+        await tester.pumpAndSettle();
+
+        expect(find.text(PhoneVerificationMessages.wrongCode), findsOneWidget);
+        expect(auth.registeredProofs, isEmpty);
+        expect(auth.signedIn, isNull);
+      },
+    );
+
+    testWidgets(
+      'sign-up: the phone reading the SMS fills it in and carries on',
+      (tester) async {
+        final container = await openSignUp(tester);
+
+        firebase.readByPhone('654321');
+        await tester.pumpAndSettle();
+
+        expect(auth.registeredProofs, ['proof-654321']);
+        expect(container.read(authProvider).value, isA<AuthAuthenticated>());
+      },
+    );
+
+    testWidgets('sign-up: Resend asks Firebase again, not the server', (
+      tester,
+    ) async {
+      await openSignUp(tester);
+      await tester.pump(const Duration(seconds: 31));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('phone-code-resend')));
+      await tester.pumpAndSettle();
+
+      expect(firebase.resent, ['9847043210']);
+      expect(phoneCheck.signUpCalls, 1);
+      expect(find.text('Resend in 30s'), findsOneWidget);
+    });
+
+    testWidgets(
+      'sign-up: Firebase refusing to send stays on the form with why',
+      (tester) async {
+        firebase.refuseSend = PhoneVerificationMessages.tooMany;
+        await openSignUp(tester);
+
+        expect(find.text('Verify your mobile'), findsNothing);
+        expect(find.text(PhoneVerificationMessages.tooMany), findsOneWidget);
+      },
+    );
+
+    testWidgets('a build without Firebase says to update the app', (
+      tester,
+    ) async {
+      firebase.available = false;
+      await openSignUp(tester);
+
+      expect(find.text('Verify your mobile'), findsNothing);
+      expect(find.text(PhoneVerificationMessages.notSetUp), findsOneWidget);
+      expect(auth.registered, isEmpty);
+    });
+
+    testWidgets('the confirm sheet confirms with the Firebase proof', (
+      tester,
+    ) async {
+      auth = _FakeAuth(signedIn: _user());
+      phoneCheck.myProvider = PhoneCodeProvider.firebase;
+      tallScreen(tester);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authRepositoryProvider.overrideWithValue(auth),
+            phoneCheckRepositoryProvider.overrideWithValue(phoneCheck),
+            phoneVerifierProvider.overrideWithValue(firebase),
+          ],
+          child: MaterialApp(
+            home: Scaffold(
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () =>
+                      showPhoneConfirmSheet(context, phone: '9847043210'),
+                  child: const Text('open'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Send code'));
+      await tester.pumpAndSettle();
+      expect(phoneCheck.sentTo, ['9847043210']);
+      expect(firebase.sent, ['9847043210']);
+
+      await tester.enterText(
+        find.byKey(const ValueKey('phone-code')),
+        '654321',
+      );
+      await tester.tap(find.text('Verify'));
+      await tester.pumpAndSettle();
+
+      expect(phoneCheck.verified, ['9847043210:firebase:proof-654321']);
+      expect(find.text('Confirm your mobile number'), findsNothing);
     });
   });
 }

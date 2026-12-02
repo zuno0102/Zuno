@@ -2281,6 +2281,126 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         },
                         new
                         {
+                            Id = new Guid("fbab4dc2-e190-0b78-3398-f8f924bdcc5c"),
+                            Code = "RentalBooked",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "inventory_2_outlined",
+                            IsDeleted = false,
+                            Label = "Rent booking",
+                            SortOrder = 31,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("bbe89d23-41be-445a-c603-4950a7407487"),
+                            Code = "RentalAdvancePaid",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "payments_outlined",
+                            IsDeleted = false,
+                            Label = "Rent advance paid",
+                            SortOrder = 32,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("2f5aa298-5d35-abf2-2d2d-54a40a658085"),
+                            Code = "RentalCancelledByCustomer",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "event_busy_outlined",
+                            IsDeleted = false,
+                            Label = "Rent booking cancelled",
+                            SortOrder = 33,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("bd0cc5a0-8414-f052-fce8-0e2d9db0d6e9"),
+                            Code = "RentalOrderUpdated",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "local_shipping_outlined",
+                            IsDeleted = false,
+                            Label = "Rent order updated",
+                            SortOrder = 34,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("54e8e152-4a3b-f4b7-7f56-68a5313a4bf8"),
+                            Code = "RentalMessage",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "chat_bubble_outline",
+                            IsDeleted = false,
+                            Label = "Rent message",
+                            SortOrder = 35,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("187882e2-97cd-9f29-9c0b-b50c3788fff3"),
+                            Code = "MarketplaceOrderPlaced",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "shopping_bag_outlined",
+                            IsDeleted = false,
+                            Label = "Marketplace order",
+                            SortOrder = 36,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("e6496cb1-5bea-22b4-a32b-cf0ca410172a"),
+                            Code = "MarketplaceOrderUpdated",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "local_shipping_outlined",
+                            IsDeleted = false,
+                            Label = "Marketplace order updated",
+                            SortOrder = 37,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("fb776e89-9f64-f3db-2d38-0fa4ac8c50d1"),
+                            Code = "MarketplaceOrderCancelled",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "cancel_outlined",
+                            IsDeleted = false,
+                            Label = "Marketplace order cancelled",
+                            SortOrder = 38,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("676ad768-0852-9580-9c9e-2ce91fed986c"),
+                            Code = "MarketplaceB2BRequested",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "storefront_outlined",
+                            IsDeleted = false,
+                            Label = "B2B request",
+                            SortOrder = 39,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("6129de4e-6cc5-1851-c388-c94b39877600"),
+                            Code = "MarketplaceB2BAnswered",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "mark_email_read_outlined",
+                            IsDeleted = false,
+                            Label = "B2B request answered",
+                            SortOrder = 40,
+                            Status = (short)1
+                        },
+                        new
+                        {
                             Id = new Guid("30c291fb-0376-dce8-50e7-b66ca808a06c"),
                             Code = "*",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
@@ -13706,26 +13826,6 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             Slug = "massage-spa",
                             Status = (short)1
                         });
-                });
-
-            modelBuilder.Entity("Zuno.Domain.Entities.SmsSend", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("SentAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("sent_at");
-
-                    b.HasKey("Id")
-                        .HasName("pk_sms_sends");
-
-                    b.HasIndex("SentAt")
-                        .HasDatabaseName("ix_sms_sends_sent_at");
-
-                    b.ToTable("sms_sends", (string)null);
                 });
 
             modelBuilder.Entity("Zuno.Domain.Entities.State", b =>

@@ -33,6 +33,9 @@ public class VerifyMyPhoneCommand : IRequest<UserDto>
     public string Phone { get; set; } = string.Empty;
 
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>Google's proof, in place of <see cref="Code"/>, when the code was sent by Firebase.</summary>
+    public string? FirebaseIdToken { get; set; }
 }
 
 public static class MyPhoneMessages
@@ -111,7 +114,8 @@ public class MyPhoneHandlers(
             return user.ToDto();
         }
 
-        await phoneCodes.CheckAsync(PhoneVerificationFields.AccountOwner(user.Id), phone, request.Code, cancellationToken);
+        await phoneCodes.CheckAsync(
+            PhoneVerificationFields.AccountOwner(user.Id), phone, request.Code, request.FirebaseIdToken, cancellationToken);
 
         // Checked again: another account may have taken the number since the code was sent.
         await EnsureFreeAsync(user.Id, phone, cancellationToken);

@@ -161,7 +161,7 @@ public class RentEndpointsTests(RentApiFactory factory) : IClassFixture<RentApiF
         var owner = factory.ClientFor(Guid.NewGuid());
 
         (await Data(await owner.GetAsync("/api/v1/business/rental-orders"))).GetProperty("totalCount").GetInt32().Should().Be(0);
-        (await Data(await owner.GetAsync("/api/v1/business/rental-orders/counts"))).GetArrayLength().Should().Be(5);
+        (await Data(await owner.GetAsync("/api/v1/business/rental-orders/counts"))).GetArrayLength().Should().Be(6, "every order status, Refund due included, is counted");
         (await Data(await owner.GetAsync("/api/v1/business/rental-orders/threads"))).GetArrayLength().Should().Be(0);
         (await owner.GetAsync($"/api/v1/business/rental-orders/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await owner.PostAsJsonAsync($"/api/v1/business/rental-orders/{Guid.NewGuid()}/status", new { toStatus = "Lost" }))

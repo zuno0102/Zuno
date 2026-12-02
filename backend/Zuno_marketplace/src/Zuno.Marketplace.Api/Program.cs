@@ -12,6 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 using Zuno.Marketplace.Api.Common;
 using Zuno.Marketplace.Application;
 using Zuno.Marketplace.Infrastructure;
+using Zuno.Marketplace.Infrastructure.Storage;
 using Zuno.Marketplace.Infrastructure.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -146,13 +147,22 @@ if (!app.Environment.IsDevelopment())
 
 app.UseCors(WebClientCorsPolicy);
 
-var uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, fileStorage.RootPath);
-Directory.CreateDirectory(uploadsDirectory);
-app.UseStaticFiles(new StaticFileOptions
+if (fileStorage.UsesS3)
 {
-    FileProvider = new PhysicalFileProvider(uploadsDirectory),
-    RequestPath = fileStorage.PublicPath,
-});
+    // Files live in the bucket: every /uploads address (the app's, and every one stored in the
+    // database) is sent on to the bucket's public copy.
+    app.UseUploadRedirect(fileStorage.PublicPath, fileStorage.S3);
+}
+else
+{
+    var uploadsDirectory = Path.Combine(app.Environment.ContentRootPath, fileStorage.RootPath);
+    Directory.CreateDirectory(uploadsDirectory);
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(uploadsDirectory),
+        RequestPath = fileStorage.PublicPath,
+    });
+}
 
 // After sign-in is read, so a limit can count per person rather than only per address.
 app.UseAuthentication();

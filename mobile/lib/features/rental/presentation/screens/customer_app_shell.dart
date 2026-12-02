@@ -1,3 +1,5 @@
+import 'package:zuno/features/notifications/domain/entities/app_notification.dart';
+import 'package:zuno/features/notifications/presentation/area_notification_opener.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -238,12 +240,27 @@ class _CustomerRentShellState extends ConsumerState<CustomerRentShell> {
 
     final tabs = <Widget>[
       RentalHomeTab(
-        // The app's one bell. Its notifications lead into the Service side, where they belong.
+        // The app's one bell. A rent or Marketplace order opens right here; a B2B answer leads to
+        // Marketplace; anything else to the Service side, where it belongs.
         notificationBell: NotificationBell(
           color: AppColors.onMedia,
-          onOpen: (_) => ref
-              .read(customerPanelChoiceProvider.notifier)
-              .choose(CustomerPanel.service),
+          onOpen: (notification) {
+            if (openAreaNotification(
+              context,
+              ref,
+              notification,
+              asBusiness: false,
+            )) {
+              return;
+            }
+            ref
+                .read(customerPanelChoiceProvider.notifier)
+                .choose(
+                  notification.target == NotificationTarget.marketplaceB2B
+                      ? CustomerPanel.marketplace
+                      : CustomerPanel.service,
+                );
+          },
         ),
       ),
       const RentOrdersTabs(audience: RentalAudience.customer),

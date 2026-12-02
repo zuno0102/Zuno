@@ -25,12 +25,3 @@ public class PhoneVerificationConfiguration : IEntityTypeConfiguration<PhoneVeri
         builder.HasIndex(v => v.Phone).HasDatabaseName("ix_phone_verifications_phone");
     }
 }
-
-public class SmsSendConfiguration : IEntityTypeConfiguration<SmsSend>
-{
-    public void Configure(EntityTypeBuilder<SmsSend> builder)
-    {
-        builder.ToTable("sms_sends");
-        builder.HasIndex(s => s.SentAt).HasDatabaseName("ix_sms_sends_sent_at");
-    }
-}

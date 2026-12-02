@@ -27,6 +27,19 @@ public class PhoneCodeSentDto
 
     /// <summary>The code itself, only while no SMS is really sent (local runs).</summary>
     public string? TestCode { get; set; }
+
+    /// <summary>
+    /// Who sends the code: <c>sms</c>, this server; <c>firebase</c>, nothing was sent here and the app
+    /// has Google send and check it, then hands back Google's proof.
+    /// </summary>
+    public string Provider { get; set; } = PhoneCodeProviders.Sms;
+}
+
+public static class PhoneCodeProviders
+{
+    public const string Sms = "sms";
+
+    public const string Firebase = "firebase";
 }
 
 /// <summary>
@@ -37,20 +50,23 @@ public class PhoneCodes(
     IApplicationDbContext dbContext,
     IPhoneOtpSender sender,
     IOptions<PhoneOtpSettings> settings,
-    IDateTimeProvider clock)
+    IDateTimeProvider clock,
+    IFirebasePhoneProof firebase)
 {
-    public const string CouldNotSend = "We couldn't send the SMS just now. Check the number, or try again in a few minutes.";
-
     public const string CodeMissing = "Enter the 6-digit code we sent to your mobile.";
 
     private const string Busy = "Another request for this number came in at the same time. Try again.";
 
     private static readonly TimeSpan SendWindow = TimeSpan.FromHours(1);
 
-    /// <summary>India's offset: the day the SMS cap counts, and the time a person is told to come back.</summary>
+    /// <summary>India's offset: the time a person is told to come back.</summary>
     private static readonly TimeSpan IndiaOffset = TimeSpan.FromMinutes(330);
 
     public bool IsOn => settings.Value.IsOn;
+
+    private bool ByFirebase => settings.Value.Mode == PhoneOtpModes.Firebase;
+
+    public const string OtherNumber = "That code confirmed a different mobile number. Check the number and try again.";
 
     /// <summary>
     /// Sends a new code to <paramref name="phone"/> for <paramref name="ownerKey"/>. The per-account
@@ -60,6 +76,20 @@ public class PhoneCodes(
     public async Task<PhoneCodeSentDto> SendAsync(string ownerKey, string phone, CancellationToken cancellationToken)
     {
         var limits = settings.Value;
+
+        // Google sends the code, and keeps its own limits per number and per phone: nothing to send
+        // or count here.
+        if (ByFirebase)
+        {
+            return new PhoneCodeSentDto
+            {
+                Phone = phone,
+                Provider = PhoneCodeProviders.Firebase,
+                ExpiresInSeconds = limits.FirebaseProofMinutes * 60,
+                ResendInSeconds = limits.ResendSeconds,
+            };
+        }
+
         var now = clock.UtcNow;
 
         var row = await dbContext.PhoneVerifications
@@ -96,16 +126,6 @@ public class PhoneCodes(
             throw new DomainException("Too many codes were sent to this number. Try again in an hour.");
         }
 
-        // Each SMS costs money: the day's sends stop at the cap, and the person sees the same words
-        // as any other failed send.
-        // In UTC: Postgres stores and compares only UTC instants.
-        var dayStart = new DateTimeOffset(now.ToOffset(IndiaOffset).Date, IndiaOffset).ToUniversalTime();
-        var sentToday = await dbContext.SmsSends.CountAsync(s => s.SentAt >= dayStart, cancellationToken);
-        if (sentToday >= limits.MaxSmsPerDay)
-        {
-            throw new DomainException(CouldNotSend);
-        }
-
         if (row is null)
         {
             row = new PhoneVerification { OwnerKey = ownerKey, Phone = phone };
@@ -124,7 +144,6 @@ public class PhoneCodes(
         row.Attempts = 0;
         row.LastSentAt = now;
         row.SendsInWindow++;
-        dbContext.SmsSends.Add(new SmsSend { SentAt = now });
         await SaveOnceAsync(cancellationToken);
 
         await sender.SendAsync(phone, code, cancellationToken);
@@ -143,8 +162,26 @@ public class PhoneCodes(
     /// right code is used up, but not saved here, so the caller saves it together with what the code
     /// was for (the new account, or the confirmed number) and a failure there leaves nothing half done.
     /// </summary>
-    public async Task CheckAsync(string ownerKey, string phone, string? code, CancellationToken cancellationToken)
+    public async Task CheckAsync(
+        string ownerKey, string phone, string? code, string? firebaseIdToken, CancellationToken cancellationToken)
     {
+        if (ByFirebase)
+        {
+            if (string.IsNullOrWhiteSpace(firebaseIdToken))
+            {
+                throw new DomainException(CodeMissing);
+            }
+
+            // Google's proof names the number the code went to; it must be the one being confirmed.
+            var proved = await firebase.VerifiedPhoneAsync(firebaseIdToken.Trim(), cancellationToken);
+            if (proved != phone)
+            {
+                throw new DomainException(OtherNumber);
+            }
+
+            return;
+        }
+
         var typed = code?.Trim();
         if (string.IsNullOrEmpty(typed))
         {

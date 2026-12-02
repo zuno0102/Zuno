@@ -40,7 +40,11 @@ public class RegisterUserCommandHandler(
         if (phoneCodes.IsOn)
         {
             await phoneCodes.CheckAsync(
-                PhoneVerificationFields.SignUpOwner, request.PhoneNumber!, request.PhoneCode, cancellationToken);
+                PhoneVerificationFields.SignUpOwner,
+                request.PhoneNumber!,
+                request.PhoneCode,
+                request.FirebaseIdToken,
+                cancellationToken);
             phoneConfirmed = true;
         }
 

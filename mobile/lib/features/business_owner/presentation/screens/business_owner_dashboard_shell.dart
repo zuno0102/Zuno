@@ -22,6 +22,7 @@ import 'package:zuno/shared/widgets/role_header.dart';
 import 'package:zuno/shared/widgets/role_theme.dart';
 import 'package:zuno/core/permissions/startup_permission_primer.dart';
 import 'package:zuno/core/router/push_screen.dart';
+import 'package:zuno/features/notifications/presentation/area_notification_opener.dart';
 
 /// The business owner's home.
 ///
@@ -46,6 +47,9 @@ class _BusinessOwnerDashboardShellState
   /// hire post list instead of the crew list.
   int _workersSubTab = _crewSubTab;
 
+  /// Which of Service, Rent and Marketplace the Orders tab shows; a notification can pick one.
+  int _ordersSection = BusinessOrdersHubTab.serviceSection;
+
   /// Which sub-tab Services opens on: set by the Home Start card ("Add a rent item" opens Rent).
   int _catalogSubTab = BusinessCatalogTab.serviceTab;
 
@@ -68,6 +72,11 @@ class _BusinessOwnerDashboardShellState
   /// The business side of the catalogue is all "somebody is waiting on you", so these land on the
   /// order or the post that needs answering rather than on a dashboard.
   void _openNotification(AppNotification notification) {
+    // A rent or Marketplace order opens on top, as the business.
+    if (openAreaNotification(context, ref, notification, asBusiness: true)) {
+      return;
+    }
+
     switch (notification.target) {
       case NotificationTarget.booking:
         _openOrder(notification.targetId!);
@@ -108,6 +117,13 @@ class _BusinessOwnerDashboardShellState
 
       case NotificationTarget.myJobs:
         setState(() => _index = _ordersTab);
+
+      // A B2B request waits in Orders › Marketplace, with the orders.
+      case NotificationTarget.marketplaceB2B:
+        setState(() {
+          _index = _ordersTab;
+          _ordersSection = BusinessOrdersHubTab.marketplaceSection;
+        });
 
       default:
         setState(() => _index = _homeTab);
@@ -151,7 +167,11 @@ class _BusinessOwnerDashboardShellState
     /// is set up once and rarely returned to — unlike these, which are worked in all day.
     final tabs = <Widget>[
       BusinessDashboardTab(onOpenCatalog: _openCatalog),
-      const BusinessOrdersHubTab(),
+      // Keyed by the section so a notification that picks one shows it.
+      BusinessOrdersHubTab(
+        key: ValueKey('orders-section-$_ordersSection'),
+        initialSection: _ordersSection,
+      ),
       // Service | Rent | Marketplace. Keyed by the sub-tab, so the Start card's choice opens.
       BusinessCatalogTab(
         key: ValueKey(_catalogSubTab),

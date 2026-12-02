@@ -18,6 +18,7 @@ import 'package:zuno/shared/widgets/help_and_legal_links.dart';
 import 'package:zuno/shared/widgets/avatar_crop_screen.dart';
 import 'package:zuno/shared/domain/upi_id.dart';
 import 'package:zuno/shared/widgets/profile_incomplete_banner.dart';
+import 'package:zuno/features/auth/presentation/widgets/delete_account_link.dart';
 
 /// The profile as a page of its own, opened from the business home.
 ///
@@ -320,6 +321,8 @@ class _BusinessProfileFormState extends ConsumerState<_BusinessProfileForm> {
               const AppPermissionsLink(),
               const SizedBox(height: 12),
               const HelpAndLegalLinks(),
+              const SizedBox(height: 12),
+              const DeleteAccountLink(),
             ],
           ),
         ),

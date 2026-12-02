@@ -27,6 +27,9 @@ User _user({required String firstName}) => User(
 );
 
 class _FakeAuthRepository implements AuthRepository {
+  @override
+  Future<void> deleteMyAccount({required String password}) async {}
+
   _FakeAuthRepository(this._restored);
 
   final User? _restored;
@@ -60,6 +63,7 @@ class _FakeAuthRepository implements AuthRepository {
     required String lastName,
     required String role,
     String? phoneCode,
+    String? firebaseIdToken,
   }) => throw UnimplementedError();
 
   @override

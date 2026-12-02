@@ -119,7 +119,8 @@ public class RentalOrderMessageHandlers(
     ICurrentUser currentUser,
     IRentDbContext dbContext,
     TimeProvider clock,
-    IOptions<RentSettings> settings) :
+    IOptions<RentSettings> settings,
+    IAreaNotifier notifier) :
     IRequestHandler<GetRentalOrderMessagesQuery, List<RentalOrderMessageDto>>,
     IRequestHandler<SendRentalOrderMessageCommand, RentalOrderMessageDto>,
     IRequestHandler<GetRentalOrderThreadsQuery, List<RentalOrderThreadDto>>,
@@ -199,6 +200,16 @@ public class RentalOrderMessageHandlers(
         };
         dbContext.RentalOrderMessages.Add(message);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // The other side's phone shows it, so a question about a booking is not left waiting.
+        var order = await dbContext.RentalOrders
+            .AsNoTracking()
+            .Include(o => o.RentalItem)
+            .FirstAsync(o => o.Id == orderId, cancellationToken);
+        if (RentNotices.Message(order, order.RentalItem.Name, audience == RentalAudience.Business, message.Body) is { } notice)
+        {
+            notifier.Notify(notice);
+        }
 
         return ToDto(message, audience, (string.Empty, string.Empty));
     }

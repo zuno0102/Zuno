@@ -64,6 +64,11 @@ if (Test-Path $EnvFile) {
     }
 }
 
+# The app's Firebase settings (phone OTP), passed to the web and APK builds as --dart-define. They
+# identify the Firebase project and are not secrets, but live in .env.deploy so the repo carries none.
+$FirebaseDefines = @($Settings.Keys | Where-Object { $_ -like 'FIREBASE_*' -and $Settings[$_] } | Sort-Object |
+    ForEach-Object { "--dart-define=$_=$($Settings[$_])" })
+
 # ---- Guard rails --------------------------------------------------------------------------------
 Step 'Checking repository'
 $origin = git remote get-url origin
@@ -150,7 +155,7 @@ if ($webChanged) {
     Step "Vercel: building the web app against $($Settings.API_BASE_URL)"
     Push-Location (Join-Path $Root 'mobile')
     try {
-        flutter build web --release "--dart-define=API_BASE_URL=$($Settings.API_BASE_URL)" "--dart-define=RENT_API_BASE_URL=$($Settings.RENT_API_BASE_URL)" "--dart-define=MARKETPLACE_API_BASE_URL=$($Settings.MARKETPLACE_API_BASE_URL)"; Run 'flutter build web'
+        flutter build web --release "--dart-define=API_BASE_URL=$($Settings.API_BASE_URL)" "--dart-define=RENT_API_BASE_URL=$($Settings.RENT_API_BASE_URL)" "--dart-define=MARKETPLACE_API_BASE_URL=$($Settings.MARKETPLACE_API_BASE_URL)" @FirebaseDefines; Run 'flutter build web'
         Set-Location 'build/web'
         if ($Settings.VERCEL_TOKEN) {
             # Deploy as the Zuno Vercel account, whoever the CLI happens to be signed in as.
@@ -184,7 +189,7 @@ if ($apkChanged) {
     Step "APK: building $tag against $($Settings.API_BASE_URL)"
     Push-Location (Join-Path $Root 'mobile')
     try {
-        flutter build apk --release "--dart-define=API_BASE_URL=$($Settings.API_BASE_URL)" "--dart-define=RENT_API_BASE_URL=$($Settings.RENT_API_BASE_URL)" "--dart-define=MARKETPLACE_API_BASE_URL=$($Settings.MARKETPLACE_API_BASE_URL)"; Run 'flutter build apk'
+        flutter build apk --release "--dart-define=API_BASE_URL=$($Settings.API_BASE_URL)" "--dart-define=RENT_API_BASE_URL=$($Settings.RENT_API_BASE_URL)" "--dart-define=MARKETPLACE_API_BASE_URL=$($Settings.MARKETPLACE_API_BASE_URL)" @FirebaseDefines; Run 'flutter build apk'
         $built = Join-Path (Get-Location) 'build/app/outputs/flutter-apk/app-release.apk'
     } finally {
         Pop-Location

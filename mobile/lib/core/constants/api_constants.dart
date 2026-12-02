@@ -42,6 +42,10 @@ class ApiConstants {
       '/api/$apiVersion/auth/change-password';
   static const String currentUserPath = '/api/$apiVersion/auth/me';
 
+  /// Deletes the signed-in account, with the password asked again.
+  static const String deleteMyAccountPath =
+      '/api/$apiVersion/auth/me/delete';
+
   /// The signed-in account's own picture.
   static const String currentUserPhotoPath = '$currentUserPath/photo';
 

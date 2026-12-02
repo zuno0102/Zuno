@@ -22,10 +22,11 @@ public class PhoneVerificationTests : IDisposable
     private readonly SettableClock _clock = new(new DateTimeOffset(2026, 11, 6, 10, 0, 0, TimeSpan.Zero));
     private readonly PhoneOtpSettings _settings = new();
     private readonly FakeDirectory _directory = new();
+    private readonly FakeFirebase _firebase = new();
 
     public void Dispose() => _rent.Dispose();
 
-    private RentalPhoneVerificationHandlers Handlers => new(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock, _directory);
+    private RentalPhoneVerificationHandlers Handlers => new(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock, _directory, _firebase);
 
     private Task<RentalPhoneCodeSentDto> SendAsync(string phone = "98765 43210") =>
         Handlers.Handle(new SendRentalPhoneCodeCommand { Phone = phone }, default);
@@ -176,7 +177,7 @@ public class PhoneVerificationTests : IDisposable
         // Two requests read the row at once; the other one counts its try first.
         using var racing = _rent.NewContext();
         var row = await racing.RentalPhoneVerifications.SingleAsync();
-        var mine = new RentalPhoneVerificationHandlers(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock, _directory);
+        var mine = new RentalPhoneVerificationHandlers(_rent.User, _rent.Db, _sender, Options.Create(_settings), _clock, _directory, _firebase);
         var stale = await _rent.Db.RentalPhoneVerifications.SingleAsync();
         row.Attempts++;
         row.ConcurrencyStamp = Guid.NewGuid();
@@ -243,7 +244,6 @@ public class PhoneVerificationTests : IDisposable
         sent.AlreadyVerified.Should().BeTrue();
         sent.TestCode.Should().BeNull();
         _sender.Sent.Should().BeEmpty("the account's number was already checked with a code");
-        (await _rent.Db.SmsSends.CountAsync()).Should().Be(0, "no SMS went, so none counts against the day");
         (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default))
             .Should().BeTrue("the booking check passes for it");
     }
@@ -289,34 +289,67 @@ public class PhoneVerificationTests : IDisposable
         (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default)).Should().BeTrue();
     }
 
+    // ---- Firebase ------------------------------------------------------------------------------
+
     [Fact]
-    public async Task Past_the_days_sms_limit_nobody_is_sent_a_code_until_the_next_india_day()
+    public async Task With_firebase_nothing_is_sent_here_and_the_app_is_told_to_use_firebase()
     {
-        _settings.MaxSmsPerDay = 2;
-        _settings.MaxSendsPerHour = 100;
-        _settings.MaxSendsPerNumberPerHour = 100;
+        _settings.Mode = PhoneOtpModes.Firebase;
 
-        await SendAsync("9000000001");
-        await SendAsync("9000000002");
+        var sent = await SendAsync();
 
-        await FluentActions.Awaiting(() => SendAsync("9000000003"))
-            .Should().ThrowAsync<DomainException>().WithMessage(PhoneOtpMessages.NotSent);
-        _sender.Sent.Should().HaveCount(2);
-
-        // 10:00 UTC is 15:30 in India; 18:30 UTC is midnight there, and the count starts again.
-        _clock.Now = new DateTimeOffset(2026, 11, 6, 18, 30, 0, TimeSpan.Zero);
-        await SendAsync("9000000003");
-        _sender.Sent.Should().HaveCount(3);
+        sent.Provider.Should().Be(RentalPhoneProviders.Firebase);
+        sent.Phone.Should().Be("9876543210");
+        sent.TestCode.Should().BeNull();
+        _sender.Sent.Should().BeEmpty();
     }
+
+    [Fact]
+    public async Task With_firebase_a_proof_for_the_number_verifies_it_for_bookings()
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+        _firebase.Phone = "9876543210";
+
+        var verified = await Handlers.Handle(
+            new VerifyRentalPhoneCodeCommand { Phone = "9876543210", FirebaseIdToken = "token" }, default);
+
+        verified.IsVerified.Should().BeTrue();
+        (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task With_firebase_a_proof_for_another_number_is_refused()
+    {
+        _settings.Mode = PhoneOtpModes.Firebase;
+        _firebase.Phone = "9000000001";
+
+        await FluentActions.Awaiting(() => Handlers.Handle(
+                new VerifyRentalPhoneCodeCommand { Phone = "9876543210", FirebaseIdToken = "token" }, default))
+            .Should().ThrowAsync<DomainException>().WithMessage(RentalPhoneMessages.OtherNumber);
+        (await RentalPhoneVerificationHandlers.IsVerifiedAsync(_rent.Db, Customer, "9876543210", default)).Should().BeFalse();
+    }
+
+    [Fact]
+    public void With_a_proof_no_typed_code_is_needed() =>
+        new VerifyRentalPhoneCodeCommandValidator()
+            .Validate(new VerifyRentalPhoneCodeCommand { Phone = "9876543210", FirebaseIdToken = "token" })
+            .IsValid.Should().BeTrue();
 
     [Theory]
     [InlineData("Test", null, true)]
-    [InlineData("Fast2Sms", "a-key", true)]
-    [InlineData("Fast2Sms", null, false)]
-    [InlineData("Fast2Sms", " ", false)]
-    [InlineData("Sms", "a-key", false)]
-    public void Fast2sms_needs_its_key_and_only_known_modes_start(string mode, string? key, bool valid) =>
-        PhoneOtpModes.IsValid(new PhoneOtpSettings { Mode = mode, Fast2SmsApiKey = key }).Should().Be(valid);
+    [InlineData("Firebase", "zuno-app", true)]
+    [InlineData("Firebase", null, false)]
+    [InlineData("Firebase", " ", false)]
+    [InlineData("Fast2Sms", "zuno-app", false)]
+    public void Firebase_needs_its_project_and_only_known_modes_start(string mode, string? project, bool valid) =>
+        PhoneOtpModes.IsValid(new PhoneOtpSettings { Mode = mode, FirebaseProjectId = project }).Should().Be(valid);
+
+    private sealed class FakeFirebase : IFirebasePhoneProof
+    {
+        public string Phone { get; set; } = string.Empty;
+
+        public Task<string> VerifiedPhoneAsync(string idToken, CancellationToken cancellationToken) => Task.FromResult(Phone);
+    }
 
     private sealed class FakeDirectory : IServiceDirectory
     {

@@ -45,8 +45,6 @@ public class RentDbContext(DbContextOptions<RentDbContext> options) : DbContext(
 
     public DbSet<RentalPhoneVerification> RentalPhoneVerifications => Set<RentalPhoneVerification>();
 
-    public DbSet<SmsSend> SmsSends => Set<SmsSend>();
-
     public DbSet<RentalAdvanceTypeOption> RentalAdvanceTypes => Set<RentalAdvanceTypeOption>();
 
     public DbSet<RentalPaymentMethodOption> RentalPaymentMethods => Set<RentalPaymentMethodOption>();

@@ -14,11 +14,11 @@ We send a 6-digit code by SMS when you sign up, so we know the number is yours a
 
 ### I forgot my password
 
-Write to {{contactEmail}} from the email address on your account and we will help you back in. If you are still signed in, you can set a new one in Profile, Change password.
+On the sign-in screen, tap Forgot password and enter the email on your account. We email you a link to choose a new password; it works for 30 minutes. No email after a few minutes? Check your spam folder, or write to {{contactEmail}} from that address and we will help you back in. If you are still signed in, you can set a new one in Profile, Change password.
 
 ### How do I delete my account?
 
-Write to {{contactEmail}} from the email address on your account and ask us to delete it.
+Open Profile and tap Delete account at the bottom. Enter your password, tick the box and tap Delete my account. If something is still open (a booking, a job you are on, or wages to settle), the app says what to finish first. Without the app, see https://zuno-infinite-service.vercel.app/delete-account.html
 
 ## Booking and renting
 

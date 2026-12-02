@@ -61,12 +61,12 @@ public class OrderFlowTests
         public FakeServiceDirectory Directory { get; } = new();
 
         public BusinessMarketplaceOrderHandlers Business =>
-            new(Test.User, Test.Db, Test.Storage, Gateway, Directory, Test.Reference, Test.Clock, Test.Settings);
+            new(Test.User, Test.Db, Test.Storage, Gateway, Directory, Test.Reference, Test.Clock, Test.Settings, Test.Notifier);
 
         public CustomerMarketplaceOrderHandlers Customers =>
-            new(Test.User, Test.Db, Gateway, Directory, Test.Reference, Test.Clock, Test.Settings);
+            new(Test.User, Test.Db, Gateway, Directory, Test.Reference, Test.Clock, Test.Settings, Test.Notifier);
 
-        public RunMarketplaceOrderJobsHandler Jobs => new(Test.Db, Gateway, Test.Clock);
+        public RunMarketplaceOrderJobsHandler Jobs => new(Test.Db, Gateway, Test.Clock, Test.Notifier);
 
         public Task<MarketplaceOrderDto> PlaceAsync(string method = "CashOnDelivery", int quantity = 2, Guid? variant = null, Guid? customer = null)
         {
@@ -696,5 +696,62 @@ public class OrderFlowTests
             .Where(s => s.Code != MarketplaceOrderStatus.Cancelled)
             .Should().OnlyContain(s => s.TrackStep != null && steps.Contains(s.TrackStep.Value));
         MarketplaceOrderSeedData.Statuses.Single(s => s.Code == MarketplaceOrderStatus.Cancelled).TrackStep.Should().BeNull();
+    }
+
+    // ---- Who is told what, through the bell ------------------------------------------------------
+
+    [Fact]
+    public async Task A_Cash_Order_Tells_The_Seller_At_Once_And_Each_Step_Tells_The_Customer()
+    {
+        using var scene = new Scene();
+
+        var order = await scene.PlaceAsync();
+
+        var placed = scene.Test.Notifier.Sent.Should().ContainSingle().Subject;
+        placed.UserIds.Should().Equal(TestMarketplace.OwnerA);
+        placed.Kind.Should().Be("MarketplaceOrderPlaced");
+        placed.Body.Should().Be("Priya S ordered 2 × Silk saree (Red) · ₹4,800, cash on delivery.");
+        placed.Target.Should().Be("MarketplaceOrder");
+        placed.TargetId.Should().Be(order.Id);
+
+        scene.Test.Notifier.Sent.Clear();
+        await scene.StepAsync(order.Id, "Confirmed");
+        await scene.ShipAsync(order.Id);
+        await scene.StepAsync(order.Id, "OutForDelivery");
+        await scene.StepAsync(order.Id, "Delivered");
+
+        scene.Test.Notifier.Sent.Should().OnlyContain(n => n.UserIds.Single() == Customer && n.Kind == "MarketplaceOrderUpdated");
+        scene.Test.Notifier.Sent.Select(n => n.Title).Should().Equal("Order confirmed", "Order shipped", "Out for delivery", "Order delivered");
+        scene.Test.Notifier.Sent[1].Body.Should().Be("2 × Silk saree (Red) is on its way with DTDC. Tracking number D45120098871.");
+    }
+
+    [Fact]
+    public async Task An_Online_Order_Tells_The_Seller_Only_Once_It_Is_Paid()
+    {
+        using var scene = new Scene();
+
+        var order = await scene.PlaceAsync("Online");
+        scene.Test.Notifier.Sent.Should().BeEmpty("an unpaid order is not yet one to send");
+
+        await scene.PayAsync(order.Id);
+
+        var paid = scene.Test.Notifier.Sent.Should().ContainSingle().Subject;
+        paid.UserIds.Should().Equal(TestMarketplace.OwnerA);
+        paid.Body.Should().EndWith("paid online.");
+    }
+
+    [Fact]
+    public async Task The_Customer_Cancelling_Tells_The_Seller()
+    {
+        using var scene = new Scene();
+        var order = await scene.PlaceAsync();
+        scene.Test.Notifier.Sent.Clear();
+
+        await scene.CancelAsync(order.Id);
+
+        var cancelled = scene.Test.Notifier.Sent.Should().ContainSingle().Subject;
+        cancelled.UserIds.Should().Equal(TestMarketplace.OwnerA);
+        cancelled.Kind.Should().Be("MarketplaceOrderCancelled");
+        cancelled.Body.Should().Be("Priya S cancelled their order of 2 × Silk saree (Red).");
     }
 }

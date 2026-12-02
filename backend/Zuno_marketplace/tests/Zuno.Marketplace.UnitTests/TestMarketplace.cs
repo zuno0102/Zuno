@@ -55,6 +55,9 @@ internal sealed class TestMarketplace : IDisposable
     /// <summary>The plan check the Service API makes; allows by default.</summary>
     public FakePlanGate PlanGate { get; } = new();
 
+    /// <summary>What the handlers asked to tell the bell, in order.</summary>
+    public FakeNotifier Notifier { get; } = new();
+
     public SaveMarketplacePostHandlers SaveHandlers => new(User, Db, Reference, Clock, Settings, Storage, PlanGate);
 
     public ManageMarketplacePostHandlers ManageHandlers => new(User, Db, PlanGate, Storage, Reference, Clock);
@@ -176,6 +179,14 @@ internal sealed class TestMarketplace : IDisposable
         Db.Dispose();
         _cache.Dispose();
     }
+}
+
+/// <summary>Keeps every notice handed over, so a test can say who was told what.</summary>
+internal sealed class FakeNotifier : IAreaNotifier
+{
+    public List<AreaNotice> Sent { get; } = [];
+
+    public void Notify(AreaNotice notice) => Sent.Add(notice);
 }
 
 internal sealed class FakeCurrentUser : ICurrentUser

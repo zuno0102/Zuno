@@ -121,6 +121,7 @@ public class PaymentFlowTests(RentApiFactory factory) : IClassFixture<RentApiFac
             startDate = Start,
             endDate = End,
             customerName = "Anu",
+            customerPhone = "9876543210",
             deliveryAddress = "Kakkanad",
         };
 
@@ -138,6 +139,7 @@ public class PaymentFlowTests(RentApiFactory factory) : IClassFixture<RentApiFac
             offline.startDate,
             offline.endDate,
             offline.customerName,
+            offline.customerPhone,
             offline.deliveryAddress,
             advanceMethod = "Cash",
         }));

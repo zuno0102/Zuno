@@ -19,6 +19,11 @@ abstract interface class PhoneCheckRepository {
   /// Sends a code to [phone] for the signed-in account.
   Future<PhoneCodeSent> sendMyCode(String phone);
 
-  /// Confirms [phone] with [code]; the account comes back with the number on it, confirmed.
-  Future<User> verifyMyCode(String phone, String code);
+  /// Confirms [phone] with the typed [code], or with Firebase's [firebaseIdToken] when Firebase sent
+  /// the code; the account comes back with the number on it, confirmed.
+  Future<User> verifyMyCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  });
 }

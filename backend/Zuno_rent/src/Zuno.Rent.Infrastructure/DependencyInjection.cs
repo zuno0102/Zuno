@@ -28,8 +28,26 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(RentSettings.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+        // Uploads on the local disk, or in an S3-compatible bucket that survives deploys. A bucket with
+        // a setting missing fails at boot, not at someone's first upload.
         services.AddOptions<RentFileStorageSettings>()
-            .Bind(configuration.GetSection(RentFileStorageSettings.SectionName));
+            .Bind(configuration.GetSection(RentFileStorageSettings.SectionName))
+            .Validate(
+                s => s.UsesS3 || string.Equals(s.Provider, Storage.FileStorageProviders.Local, StringComparison.OrdinalIgnoreCase),
+                $"FileStorage:Provider must be {Storage.FileStorageProviders.Local} or {Storage.FileStorageProviders.S3}.")
+            .Validate(
+                s => !s.UsesS3 || s.S3.Missing().Count == 0,
+                "FileStorage:Provider S3 needs FileStorage:S3:Bucket, AccessKeyId, SecretAccessKey and PublicBaseUrl.")
+            .ValidateOnStart();
+        if (configuration.GetSection(RentFileStorageSettings.SectionName).Get<RentFileStorageSettings>() is { UsesS3: true } s3Storage)
+        {
+            services.AddSingleton(_ => Storage.S3Requests.Client(s3Storage.S3));
+            services.AddScoped<Storage.IUploadStore, Storage.S3UploadStore>();
+        }
+        else
+        {
+            services.AddScoped<Storage.IUploadStore, Storage.LocalUploadStore>();
+        }
         services.AddOptions<ServiceApiSettings>()
             .Bind(configuration.GetSection(ServiceApiSettings.SectionName));
 
@@ -64,26 +82,50 @@ public static class DependencyInjection
         });
 
         // The code a customer's mobile is checked with before a rent booking. Test hands the code back
-        // to show; Fast2Sms sends a real SMS. An unknown mode, or Fast2Sms without its key, is refused
-        // at start rather than sending nothing.
+        // to show (local runs and tests); Firebase has the app get Google's signed proof, checked here
+        // against Google's public keys. An unknown mode, or Firebase without its project, is refused at
+        // start rather than letting bookings through unchecked.
         services.AddOptions<PhoneOtpSettings>()
             .Bind(configuration.GetSection(PhoneOtpSettings.SectionName))
             .ValidateDataAnnotations()
             .Validate(
                 PhoneOtpModes.IsValid,
-                $"PhoneOtp:Mode must be {PhoneOtpModes.Test} or {PhoneOtpModes.Fast2Sms}, and {PhoneOtpModes.Fast2Sms} needs PhoneOtp:Fast2SmsApiKey.")
+                $"PhoneOtp:Mode must be {PhoneOtpModes.Test} or {PhoneOtpModes.Firebase}, and {PhoneOtpModes.Firebase} needs PhoneOtp:FirebaseProjectId.")
             .ValidateOnStart();
-        if (configuration[$"{PhoneOtpSettings.SectionName}:{nameof(PhoneOtpSettings.Mode)}"] == PhoneOtpModes.Fast2Sms)
+
+        // Fast2Sms was removed in 1.26. A host still set to it runs as Test (the code shown in the
+        // app, as before that provider) instead of refusing to start, until it is changed to Firebase.
+        services.PostConfigure<PhoneOtpSettings>(settings =>
         {
-            services.AddHttpClient<IPhoneOtpSender, Fast2SmsOtpSender>(client => client.Timeout = Fast2SmsOtpSender.Timeout);
-        }
-        else
-        {
-            services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
-        }
+            if (string.Equals(settings.Mode, PhoneOtpModes.RemovedFast2Sms, StringComparison.OrdinalIgnoreCase))
+            {
+                settings.Mode = PhoneOtpModes.Test;
+            }
+        });
+        services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
+        services.AddHttpClient(nameof(FirebasePhoneProof), client => client.Timeout = TimeSpan.FromSeconds(10));
+
+        // One instance, so Google's keys are fetched once and kept as long as Google says they last.
+        services.AddSingleton<IFirebasePhoneProof>(sp => new FirebasePhoneProof(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(FirebasePhoneProof)),
+            sp.GetRequiredService<IOptions<PhoneOtpSettings>>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FirebasePhoneProof>>()));
 
         // Lets go of app bookings whose advance was not paid in time.
         services.AddHostedService<AdvanceLapseService>();
+
+        // Rent news reaches Zuno's one bell in the Service API, through the key the APIs share. Queued
+        // and sent in the background; with no address or key it is skipped quietly.
+        services.Configure<ServiceNotificationSettings>(options =>
+        {
+            options.BaseUrl = configuration[$"{ServiceApiSettings.SectionName}:BaseUrl"] ?? string.Empty;
+            options.Key = configuration["InternalApi:Key"] ?? string.Empty;
+        });
+        services.AddHttpClient(AreaNotificationSender.ClientName, client => client.Timeout = TimeSpan.FromSeconds(60));
+        services.AddSingleton<QueuedAreaNotifier>();
+        services.AddSingleton<IAreaNotifier>(sp => sp.GetRequiredService<QueuedAreaNotifier>());
+        services.AddHostedService<AreaNotificationSender>();
 
         // Read when the context is first built, not here, so a test host's own connection string is
         // the one used.

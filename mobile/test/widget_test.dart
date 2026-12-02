@@ -10,6 +10,9 @@ import 'package:zuno/main.dart';
 
 class _FakeAuthRepository implements AuthRepository {
   @override
+  Future<void> deleteMyAccount({required String password}) async {}
+
+  @override
   Future<User?> restoreSession() async => null;
 
   @override
@@ -27,6 +30,7 @@ class _FakeAuthRepository implements AuthRepository {
     required String lastName,
     required String role,
     String? phoneCode,
+    String? firebaseIdToken,
   }) => throw UnimplementedError();
 
   @override

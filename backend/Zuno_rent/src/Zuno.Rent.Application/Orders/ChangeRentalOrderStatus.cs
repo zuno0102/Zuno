@@ -39,7 +39,8 @@ public class ChangeRentalOrderStatusCommandValidator : AbstractValidator<ChangeR
     }
 }
 
-public class ChangeRentalOrderStatusCommandHandler(ICurrentUser currentUser, IRentDbContext dbContext, TimeProvider clock)
+public class ChangeRentalOrderStatusCommandHandler(
+    ICurrentUser currentUser, IRentDbContext dbContext, TimeProvider clock, IAreaNotifier notifier)
     : IRequestHandler<ChangeRentalOrderStatusCommand, RentalOrderDto>
 {
     internal static RentalOrderStatus? Parse(string? value) =>
@@ -54,6 +55,7 @@ public class ChangeRentalOrderStatusCommandHandler(ICurrentUser currentUser, IRe
         TakeStepAsync(
             dbContext,
             clock,
+            notifier,
             request.Id,
             Parse(request.ToStatus)!.Value,
             currentUser.OwnerId(),
@@ -68,6 +70,7 @@ public class ChangeRentalOrderStatusCommandHandler(ICurrentUser currentUser, IRe
     internal static async Task<RentalOrderDto> TakeStepAsync(
         IRentDbContext dbContext,
         TimeProvider clock,
+        IAreaNotifier notifier,
         Guid orderId,
         RentalOrderStatus to,
         Guid userId,
@@ -162,6 +165,16 @@ public class ChangeRentalOrderStatusCommandHandler(ICurrentUser currentUser, IRe
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        // The other side hears of the step: the customer of what the business did, the business of a
+        // customer's cancellation.
+        var notice = audience == RentalAudience.Business
+            ? RentNotices.UpdatedByBusiness(order, order.RentalItem.Name)
+            : to == RentalOrderStatus.Cancelled ? RentNotices.CancelledByCustomer(order, order.RentalItem.Name) : null;
+        if (notice is not null)
+        {
+            notifier.Notify(notice);
+        }
 
         return await RentalOrderReader.ReadOneAsync(dbContext, order.Id, userId, cancellationToken, audience);
     }

@@ -203,7 +203,8 @@ public class RentalPaymentHandlers(
     ICurrentUser currentUser,
     IRentDbContext dbContext,
     IRentPaymentGateway gateway,
-    TimeProvider clock) :
+    TimeProvider clock,
+    IAreaNotifier notifier) :
     IRequestHandler<RecordRentalPaymentCommand, RentalOrderDto>,
     IRequestHandler<StartRentalPaymentCommand, RentalCheckoutDto>,
     IRequestHandler<CompleteRentalPaymentCommand, RentalOrderDto>,
@@ -393,8 +394,21 @@ public class RentalPaymentHandlers(
             var tracked = await dbContext.RentalPaymentCheckouts.FirstAsync(c => c.Id == checkout.Id, cancellationToken);
             tracked.CompletedAt = clock.GetUtcNow();
 
+            var wasWaiting = order.Status == RentalOrderStatus.AwaitingAdvance;
             await BookIfAdvancePaidAsync(order, paid + checkout.Amount, actorUserId, cancellationToken);
             await dbContext.SaveChangesAsync(cancellationToken);
+
+            // The advance decided the booking: the business hears it is confirmed, or the customer
+            // that it came too late and the pieces were gone.
+            if (wasWaiting && order.Status == RentalOrderStatus.Booked)
+            {
+                notifier.Notify(RentNotices.AdvancePaid(order, order.RentalItem.Name, checkout.Amount));
+            }
+            else if (wasWaiting && order.Status == RentalOrderStatus.Cancelled && RentNotices.Lapsed(order, order.RentalItem.Name) is { } lapsed)
+            {
+                notifier.Notify(lapsed);
+            }
+
             return true;
         }, cancellationToken);
     }
@@ -498,7 +512,7 @@ public class RentalPaymentHandlers(
             var done = await dbContext.WithItemLockAsync(candidate.RentalItemId, async () =>
             {
                 // Looked at again under the lock: the advance may have come in a moment ago.
-                var order = await dbContext.RentalOrders.FirstAsync(o => o.Id == candidate.Id, cancellationToken);
+                var order = await dbContext.RentalOrders.Include(o => o.RentalItem).FirstAsync(o => o.Id == candidate.Id, cancellationToken);
                 if (order.Status != RentalOrderStatus.AwaitingAdvance || order.HoldUntil > now)
                 {
                     return false;
@@ -509,6 +523,11 @@ public class RentalPaymentHandlers(
                 RentalOrderHistory.Record(
                     dbContext, order.Id, RentalOrderEventKind.AdvanceLapsed, order.Quantity, Guid.Empty, toStatus: RentalOrderStatus.Cancelled);
                 await dbContext.SaveChangesAsync(cancellationToken);
+                if (RentNotices.Lapsed(order, order.RentalItem.Name) is { } notice)
+                {
+                    notifier.Notify(notice);
+                }
+
                 return true;
             }, cancellationToken);
 

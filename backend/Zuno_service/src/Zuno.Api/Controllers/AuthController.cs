@@ -11,6 +11,7 @@ using Zuno.Application.Common.Interfaces;
 using Zuno.Application.Common.Settings;
 using Zuno.Application.Modules.Authentication.Commands.SetMyAccountPhoto;
 using Zuno.Application.Modules.Authentication.Commands.ChangePassword;
+using Zuno.Application.Modules.Authentication.Commands.DeleteMyAccount;
 using Zuno.Application.Modules.Authentication.Commands.ForgotPassword;
 using Zuno.Application.Modules.Authentication.Commands.Login;
 using Zuno.Application.Modules.Authentication.Commands.RefreshToken;
@@ -161,6 +162,19 @@ public class AuthController(
     {
         var result = await mediator.Send(command, cancellationToken);
         return Ok(result);
+    }
+
+    /// <summary>
+    /// Deletes the signed-in account (asks for the password again). A POST rather than a DELETE with a
+    /// body, which some clients and proxies drop.
+    /// </summary>
+    [HttpPost("me/delete")]
+    [Authorize]
+    [EnableRateLimiting(RateLimiterExtensions.AuthPolicy)]
+    public async Task<IActionResult> DeleteMyAccount(DeleteMyAccountCommand command, CancellationToken cancellationToken)
+    {
+        await mediator.Send(command, cancellationToken);
+        return NoContent();
     }
 
     [HttpGet("me")]

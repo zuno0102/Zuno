@@ -45,11 +45,33 @@ class _PhoneConfirmPromptState extends ConsumerState<PhoneConfirmPrompt> {
       final phone = await ref.read(phoneCheckRepositoryProvider).getMyPhone();
       if (!phone.needsConfirming || !mounted) return;
 
+      // Never on top of another sheet: a new account is also asked for its area at the same moment,
+      // and two sheets stacked hide each other's buttons. Asked once the screen is clear.
+      if (!await _waitUntilNothingOnTop() || !mounted) return;
+
       await prefs.setBool(key, true);
       if (!mounted) return;
       await showPhoneConfirmSheet(context, phone: phone.phone);
     } catch (_) {
       // A failed check asks nothing now; the next launch tries again, and Profile has the way in.
+    }
+  }
+
+  /// How long the home must stay with nothing above it before the sheet opens, so a sheet another
+  /// part of the home opens in the same moment is seen first and not covered.
+  static const _settle = Duration(seconds: 1);
+  static const _poll = Duration(milliseconds: 250);
+
+  /// Waits until this home screen is the top route (no sheet or dialog above it) for [_settle].
+  /// False when the screen goes away first.
+  Future<bool> _waitUntilNothingOnTop() async {
+    var clearFor = Duration.zero;
+    while (true) {
+      if (!mounted) return false;
+      final onTop = ModalRoute.of(context)?.isCurrent ?? true;
+      clearFor = onTop ? clearFor + _poll : Duration.zero;
+      if (clearFor >= _settle) return true;
+      await Future<void>.delayed(_poll);
     }
   }
 

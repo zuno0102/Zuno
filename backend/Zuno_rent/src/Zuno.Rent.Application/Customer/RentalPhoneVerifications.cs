@@ -23,6 +23,9 @@ public class VerifyRentalPhoneCodeCommand : IRequest<RentalPhoneDto>
     public string Phone { get; set; } = string.Empty;
 
     public string Code { get; set; } = string.Empty;
+
+    /// <summary>Google's proof, in place of <see cref="Code"/>, when the code was sent by Firebase.</summary>
+    public string? FirebaseIdToken { get; set; }
 }
 
 /// <summary>The customer's most recently verified mobile, for the booking form to start with.</summary>
@@ -41,6 +44,19 @@ public class RentalPhoneCodeSentDto
 
     /// <summary>The code itself — only while no SMS is really sent, so it can be tried in the app.</summary>
     public string? TestCode { get; set; }
+
+    /// <summary>
+    /// Who sends the code: <c>sms</c>, this server; <c>firebase</c>, nothing was sent here and the app
+    /// has Google send and check it, then hands back Google's proof.
+    /// </summary>
+    public string Provider { get; set; } = RentalPhoneProviders.Sms;
+}
+
+public static class RentalPhoneProviders
+{
+    public const string Sms = "sms";
+
+    public const string Firebase = "firebase";
 }
 
 public class RentalPhoneDto
@@ -57,6 +73,8 @@ public static class RentalPhoneMessages
     public const string Missing = "Enter your mobile number. If there is no mobile box, update the Zuno app.";
 
     public const string NotVerified = "Verify your mobile number with the code we send before booking.";
+
+    public const string OtherNumber = "That code confirmed a different mobile number. Check the number and try again.";
 }
 
 public class SendRentalPhoneCodeCommandValidator : AbstractValidator<SendRentalPhoneCodeCommand>
@@ -75,8 +93,10 @@ public class VerifyRentalPhoneCodeCommandValidator : AbstractValidator<VerifyRen
     {
         RuleFor(x => x.Phone)
             .Must(phone => RentalPhone.Normalize(phone) is not null).WithMessage(RentalPhone.Hint);
+        // A typed code, unless Google's proof stands in for it.
         RuleFor(x => x.Code)
             .Must(code => !string.IsNullOrWhiteSpace(code) && code.Trim().All(char.IsAsciiDigit))
+            .When(x => string.IsNullOrWhiteSpace(x.FirebaseIdToken))
             .WithMessage("Enter the code we sent.");
     }
 }
@@ -87,7 +107,8 @@ public class RentalPhoneVerificationHandlers(
     IPhoneOtpSender sender,
     IOptions<PhoneOtpSettings> settings,
     TimeProvider clock,
-    IServiceDirectory directory) :
+    IServiceDirectory directory,
+    IFirebasePhoneProof firebase) :
     IRequestHandler<SendRentalPhoneCodeCommand, RentalPhoneCodeSentDto>,
     IRequestHandler<VerifyRentalPhoneCodeCommand, RentalPhoneDto>,
     IRequestHandler<GetRentalPhoneQuery, RentalPhoneDto>
@@ -119,6 +140,18 @@ public class RentalPhoneVerificationHandlers(
             return new RentalPhoneCodeSentDto { Phone = phone, AlreadyVerified = true };
         }
 
+        // Google sends the code from the app and keeps its own limits: nothing to send or count here.
+        if (limits.Mode == PhoneOtpModes.Firebase)
+        {
+            return new RentalPhoneCodeSentDto
+            {
+                Phone = phone,
+                Provider = RentalPhoneProviders.Firebase,
+                ExpiresInSeconds = limits.FirebaseProofMinutes * 60,
+                ResendInSeconds = limits.ResendSeconds,
+            };
+        }
+
         if (row?.LastSentAt is { } lastSent && now < lastSent.AddSeconds(limits.ResendSeconds))
         {
             var wait = (int)Math.Ceiling((lastSent.AddSeconds(limits.ResendSeconds) - now).TotalSeconds);
@@ -144,17 +177,6 @@ public class RentalPhoneVerificationHandlers(
         {
             throw new DomainException("Too many codes were sent to this number. Try again in an hour.");
         }
-
-        // And everybody together today, so a wave of fake requests cannot empty the SMS wallet. The
-        // customer is told only that no SMS went: the cap is not theirs to work round.
-        var today = IndiaDayStart(now);
-        var sentToday = await dbContext.SmsSends.CountAsync(s => s.SentAt >= today, cancellationToken);
-        if (sentToday >= limits.MaxSmsPerDay)
-        {
-            throw new DomainException(PhoneOtpMessages.NotSent);
-        }
-
-        dbContext.SmsSends.Add(new SmsSend { SentAt = now });
 
         if (row is null)
         {
@@ -199,6 +221,24 @@ public class RentalPhoneVerificationHandlers(
 
         if (row?.VerifiedAt is not null)
         {
+            return new RentalPhoneDto { Phone = phone, IsVerified = true };
+        }
+
+        if (settings.Value.Mode == PhoneOtpModes.Firebase)
+        {
+            if (string.IsNullOrWhiteSpace(request.FirebaseIdToken))
+            {
+                throw new DomainException("Enter the code we sent.");
+            }
+
+            // Google's proof names the number the code went to; it must be the one being booked with.
+            var proved = await firebase.VerifiedPhoneAsync(request.FirebaseIdToken.Trim(), cancellationToken);
+            if (proved != phone)
+            {
+                throw new DomainException(RentalPhoneMessages.OtherNumber);
+            }
+
+            await MarkVerifiedAsync(row, customerId, phone, now, cancellationToken);
             return new RentalPhoneDto { Phone = phone, IsVerified = true };
         }
 
@@ -291,16 +331,6 @@ public class RentalPhoneVerificationHandlers(
         row.ConcurrencyStamp = Guid.NewGuid();
         await SaveOnceAsync(cancellationToken);
     }
-
-    /// <summary>Midnight in India, where every customer is, as the moment the day's SMS count starts.</summary>
-    private static DateTimeOffset IndiaDayStart(DateTimeOffset now)
-    {
-        // In UTC: Postgres stores and compares only UTC instants, and refuses any other offset.
-        var india = now.ToOffset(IndiaOffset);
-        return new DateTimeOffset(india.Date, IndiaOffset).ToUniversalTime();
-    }
-
-    private static readonly TimeSpan IndiaOffset = TimeSpan.FromHours(5.5);
 
     /// <summary>Whether this customer verified this number — the check every app booking passes.</summary>
     public static Task<bool> IsVerifiedAsync(

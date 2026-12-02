@@ -72,5 +72,20 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Firebase phone sign-in: when an iPhone cannot get a silent push, Firebase falls back to a
+	     "not a robot" check in Safari, which returns to the app through this scheme. Set the build
+	     setting FIREBASE_IOS_URL_SCHEME to the app's "Encoded App ID" from the Firebase console
+	     (Project settings > Your apps > iOS app), shaped like app-1-123456789012-ios-abc123def456. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(FIREBASE_IOS_URL_SCHEME)</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

@@ -28,6 +28,7 @@ class AuthRepositoryImpl implements AuthRepository {
     required String lastName,
     required String role,
     String? phoneCode,
+    String? firebaseIdToken,
   }) async {
     final response = await _remoteDataSource.register(
       RegisterRequestModel(
@@ -38,6 +39,7 @@ class AuthRepositoryImpl implements AuthRepository {
         lastName: lastName,
         role: role,
         phoneCode: phoneCode,
+        firebaseIdToken: firebaseIdToken,
       ),
     );
     final tokens = response.toEntity();
@@ -81,6 +83,10 @@ class AuthRepositoryImpl implements AuthRepository {
     required String token,
     required String newPassword,
   }) => _remoteDataSource.resetPassword(token: token, newPassword: newPassword);
+
+  @override
+  Future<void> deleteMyAccount({required String password}) =>
+      _remoteDataSource.deleteMyAccount(password: password);
 
   @override
   Future<void> changePassword({

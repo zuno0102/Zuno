@@ -17,6 +17,7 @@ import 'package:zuno/shared/widgets/app_messages.dart';
 import 'package:zuno/shared/widgets/avatar_crop_screen.dart';
 import 'package:zuno/core/router/push_screen.dart';
 import 'package:zuno/shared/widgets/confirm_dialog.dart';
+import 'package:zuno/features/auth/presentation/widgets/delete_account_sheet.dart';
 
 /// The customer's account page.
 ///
@@ -129,6 +130,12 @@ class CustomerProfileTab extends ConsumerWidget {
               title: 'Log out',
               isDestructive: true,
               onTap: () => _confirmLogout(context, ref),
+            ),
+            _SettingsRow(
+              icon: Icons.delete_forever_outlined,
+              title: 'Delete account',
+              isDestructive: true,
+              onTap: () => showDeleteAccountSheet(context),
             ),
           ],
         ),

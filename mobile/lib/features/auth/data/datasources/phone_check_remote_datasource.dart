@@ -53,11 +53,19 @@ class PhoneCheckRemoteDataSource {
     }
   }
 
-  Future<UserModel> verifyMyCode(String phone, String code) async {
+  Future<UserModel> verifyMyCode(
+    String phone, {
+    String? code,
+    String? firebaseIdToken,
+  }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(
         ApiConstants.myPhoneVerifyPath,
-        data: {'phone': phone, 'code': code},
+        data: {
+          'phone': phone,
+          'code': ?code,
+          'firebaseIdToken': ?firebaseIdToken,
+        },
       );
       return UserModel.fromJson(response.data!);
     } on DioException catch (e) {

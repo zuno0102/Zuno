@@ -515,14 +515,3 @@ public class RentalPhoneVerificationConfiguration : IEntityTypeConfiguration<Ren
         builder.HasIndex(v => new { v.CustomerUserId, v.Phone }).IsUnique();
     }
 }
-
-public class SmsSendConfiguration : IEntityTypeConfiguration<SmsSend>
-{
-    public void Configure(EntityTypeBuilder<SmsSend> builder)
-    {
-        builder.ToTable("sms_sends");
-
-        // The day's count reads only today's rows.
-        builder.HasIndex(s => s.SentAt);
-    }
-}

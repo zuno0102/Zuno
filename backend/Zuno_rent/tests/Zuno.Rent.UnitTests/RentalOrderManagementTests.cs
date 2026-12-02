@@ -15,11 +15,11 @@ public class RentalOrderManagementTests : IDisposable
 
     public void Dispose() => _rent.Dispose();
 
-    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, TimeProvider.System);
+    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Notifier);
 
     private RentalOrderQueryHandlers Queries => new(_rent.User, _rent.Db, _rent.Settings);
 
-    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings);
+    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings, _rent.Notifier);
 
     private async Task<Guid> ChairsAsync(int quantity = 1000) =>
         (await _rent.SaveHandlers.Handle(

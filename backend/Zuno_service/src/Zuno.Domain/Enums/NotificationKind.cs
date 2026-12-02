@@ -73,4 +73,18 @@ public enum NotificationKind : short
     /// <summary>A message between a business and a worker on its team.</summary>
     /// <remarks>Kept off the bell like <see cref="ChatMessage"/>: its own Messages list counts it.</remarks>
     WorkChatMessage = 61,
+
+    // ---- Rent (raised by the Rent API through the internal notifications endpoint) ----
+    RentalBooked = 70,
+    RentalAdvancePaid = 71,
+    RentalCancelledByCustomer = 72,
+    RentalOrderUpdated = 73,
+    RentalMessage = 74,
+
+    // ---- Marketplace (raised by the Marketplace API the same way) ----
+    MarketplaceOrderPlaced = 80,
+    MarketplaceOrderUpdated = 81,
+    MarketplaceOrderCancelled = 82,
+    MarketplaceB2BRequested = 83,
+    MarketplaceB2BAnswered = 84,
 }

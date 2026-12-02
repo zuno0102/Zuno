@@ -76,10 +76,9 @@ class MarketplaceB2BRequestCard extends ConsumerWidget {
       ];
     }
     return [
+      // No promise of a buyer plan here: it cannot be bought yet, so the note says only what is true.
       Text(
-        request.contactNeedsPlan
-            ? 'Accepted. The seller has your number and may call you. Their number shows here with a B2B buyer plan, coming soon.'
-            : 'Accepted. The seller has your number and may call you.',
+        'Accepted. The seller has your number and may call you.',
         key: ValueKey('marketplace-b2b-plan-note-${request.id}'),
         style: muted,
       ),

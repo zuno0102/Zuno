@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Zuno.Application.Common.Interfaces;
@@ -71,8 +72,29 @@ public static class DependencyInjection
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        // Uploads on the local disk, or in an S3-compatible bucket that survives deploys. A bucket with
+        // a setting missing fails at boot, not at someone's first upload.
         services.AddOptions<FileStorageSettings>()
-            .Bind(configuration.GetSection(FileStorageSettings.SectionName));
+            .Bind(configuration.GetSection(FileStorageSettings.SectionName))
+            .Validate(
+                s => s.UsesS3 || string.Equals(s.Provider, FileStorageProviders.Local, StringComparison.OrdinalIgnoreCase),
+                $"FileStorage:Provider must be {FileStorageProviders.Local} or {FileStorageProviders.S3}.")
+            .Validate(
+                s => !s.UsesS3 || s.S3.Missing(needsPrivateBucket: true).Count == 0,
+                "FileStorage:Provider S3 needs FileStorage:S3:Bucket, PrivateBucket (a different, private bucket), "
+                + "AccessKeyId, SecretAccessKey and PublicBaseUrl.")
+            .ValidateOnStart();
+        if (configuration.GetSection(FileStorageSettings.SectionName).Get<FileStorageSettings>() is { UsesS3: true } s3Storage)
+        {
+            services.AddSingleton(_ => Storage.S3Requests.Client(s3Storage.S3));
+            services.AddScoped<Storage.IUploadStore, Storage.S3UploadStore>();
+            services.AddScoped<IPrivateDocumentStore, Storage.S3PrivateDocumentStore>();
+        }
+        else
+        {
+            services.AddScoped<Storage.IUploadStore, Storage.LocalUploadStore>();
+            services.AddScoped<IPrivateDocumentStore, LocalPrivateDocumentStore>();
+        }
 
         services.AddOptions<VerificationSettings>()
             .Bind(configuration.GetSection(VerificationSettings.SectionName));
@@ -93,9 +115,10 @@ public static class DependencyInjection
         services.AddSingleton<IUiConfigStore, UiConfigStore>();
         services.AddHostedService<PlatformSettingsRefreshService>();
 
-        // The SMS code that proves a mobile is the person's own. Off asks for nothing (as before the
-        // check existed); Test shows the code in the app, for local runs; Fast2Sms sends a real SMS
-        // and needs its key, so a live server set to it without one fails at boot, not at sign-up.
+        // The code that proves a mobile is the person's own. Off asks for nothing; Test shows the code in
+        // the app, for local runs and tests; Firebase has the app get Google's signed proof, which is
+        // checked against Google's public keys (no secret is held here). A live server set to Firebase
+        // without its project fails at boot, not at sign-up.
         services.AddOptions<PhoneOtpSettings>()
             .Bind(configuration.GetSection(PhoneOtpSettings.SectionName))
             .ValidateDataAnnotations()
@@ -103,20 +126,32 @@ public static class DependencyInjection
                 settings => PhoneOtpModes.All.Contains(settings.Mode),
                 $"PhoneOtp:Mode must be one of: {string.Join(", ", PhoneOtpModes.All)}.")
             .Validate(
-                settings => settings.Mode != PhoneOtpModes.Fast2Sms || !string.IsNullOrWhiteSpace(settings.Fast2SmsApiKey),
-                "PhoneOtp:Mode Fast2Sms needs PhoneOtp:Fast2SmsApiKey.")
+                settings => settings.Mode != PhoneOtpModes.Firebase || !string.IsNullOrWhiteSpace(settings.FirebaseProjectId),
+                "PhoneOtp:Mode Firebase needs PhoneOtp:FirebaseProjectId.")
             .Validate(
                 settings => settings.Mode != PhoneOtpModes.Test || isDevelopment,
-                "PhoneOtp:Mode Test shows the code in the app, so it is for Development only. Use Off or Fast2Sms.")
+                "PhoneOtp:Mode Test shows the code in the app, so it is for Development only. Use Off or Firebase.")
             .ValidateOnStart();
-        if (configuration[$"{PhoneOtpSettings.SectionName}:{nameof(PhoneOtpSettings.Mode)}"] == PhoneOtpModes.Fast2Sms)
+
+        // Fast2Sms was removed in 1.26. A host still set to it runs as Off (no code asked, as before
+        // that provider) instead of refusing to start, until its setting is changed to Firebase.
+        services.PostConfigure<PhoneOtpSettings>(settings =>
         {
-            services.AddHttpClient<IPhoneOtpSender, Fast2SmsOtpSender>(client => client.Timeout = TimeSpan.FromSeconds(10));
-        }
-        else
-        {
-            services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
-        }
+            if (string.Equals(settings.Mode, PhoneOtpModes.RemovedFast2Sms, StringComparison.OrdinalIgnoreCase))
+            {
+                settings.Mode = PhoneOtpModes.Off;
+            }
+        });
+        services.AddSingleton<IPhoneOtpSender, TestPhoneOtpSender>();
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHttpClient(nameof(FirebasePhoneProof), client => client.Timeout = TimeSpan.FromSeconds(10));
+
+        // One instance, so Google's keys are fetched once and kept as long as Google says they last.
+        services.AddSingleton<IFirebasePhoneProof>(sp => new FirebasePhoneProof(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(FirebasePhoneProof)),
+            sp.GetRequiredService<IOptions<PhoneOtpSettings>>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FirebasePhoneProof>>()));
 
         services.AddOptions<VacancySettings>()
             .Bind(configuration.GetSection(VacancySettings.SectionName))
@@ -248,9 +283,30 @@ public static class DependencyInjection
 
         services.AddScoped<IPasswordHasher, PasswordHasher>();
         services.AddScoped<IJwtTokenService, JwtTokenService>();
-        services.AddScoped<IEmailService, EmailService>();
-        services.AddScoped<IFileStorageService, LocalFileStorageService>();
-        services.AddScoped<IPrivateDocumentStore, LocalPrivateDocumentStore>();
+        // Email: logged only until an SMTP provider is set (Email:Provider = Smtp, with its host,
+        // login and from-address). A live server set to Smtp without them fails at boot, not at the
+        // moment somebody needs their password reset.
+        services.AddOptions<EmailSettings>()
+            .Bind(configuration.GetSection(EmailSettings.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                settings => EmailProviders.All.Contains(settings.Provider),
+                $"Email:Provider must be one of: {string.Join(", ", EmailProviders.All)}.")
+            .Validate(
+                settings => settings.Provider != EmailProviders.Smtp
+                    || (!string.IsNullOrWhiteSpace(settings.Host) && !string.IsNullOrWhiteSpace(settings.FromAddress)),
+                "Email:Provider Smtp needs Email:Host and Email:FromAddress.")
+            .ValidateOnStart();
+        if (configuration[$"{EmailSettings.SectionName}:{nameof(EmailSettings.Provider)}"] == EmailProviders.Smtp)
+        {
+            services.AddSingleton<IMailTransport, SmtpMailTransport>();
+            services.AddScoped<IEmailService, SmtpEmailService>();
+        }
+        else
+        {
+            services.AddScoped<IEmailService, EmailService>();
+        }
+        services.AddScoped<IFileStorageService, FileStorageService>();
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IBusinessOwnerProfileRepository, BusinessOwnerProfileRepository>();

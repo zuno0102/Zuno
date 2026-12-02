@@ -79,6 +79,16 @@
       "WorkerFinishedWork": { "label": "Worker finished work", "icon": "task_alt_outlined", "sort": 23 },
       "RatingReceived": { "label": "Rating received", "icon": "grade_outlined", "sort": 24 },
       "ChatMessage": { "label": "Chat message", "icon": "chat_bubble_outline", "sort": 25 },
+      "RentalBooked": { "label": "Rent booking", "icon": "inventory_2_outlined", "sort": 31 },
+      "RentalAdvancePaid": { "label": "Rent advance paid", "icon": "payments_outlined", "sort": 32 },
+      "RentalCancelledByCustomer": { "label": "Rent booking cancelled", "icon": "event_busy_outlined", "sort": 33 },
+      "RentalOrderUpdated": { "label": "Rent order updated", "icon": "local_shipping_outlined", "sort": 34 },
+      "RentalMessage": { "label": "Rent message", "icon": "chat_bubble_outline", "sort": 35 },
+      "MarketplaceOrderPlaced": { "label": "Marketplace order", "icon": "shopping_bag_outlined", "sort": 36 },
+      "MarketplaceOrderUpdated": { "label": "Marketplace order updated", "icon": "local_shipping_outlined", "sort": 37 },
+      "MarketplaceOrderCancelled": { "label": "Marketplace order cancelled", "icon": "cancel_outlined", "sort": 38 },
+      "MarketplaceB2BRequested": { "label": "B2B request", "icon": "storefront_outlined", "sort": 39 },
+      "MarketplaceB2BAnswered": { "label": "B2B request answered", "icon": "mark_email_read_outlined", "sort": 40 },
       "*": { "label": "Notification", "icon": "notifications_outlined" }
     },
     "VerificationStatus": {

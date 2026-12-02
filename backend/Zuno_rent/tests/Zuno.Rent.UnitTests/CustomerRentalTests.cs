@@ -24,9 +24,9 @@ public class CustomerRentalTests : IDisposable
 
     private RentalBrowseHandlers Browse => new(_rent.Db, _rent.Settings, TimeProvider.System);
 
-    private CustomerRentalOrderHandlers Orders => new(_rent.User, _rent.Db, _directory, _rent.Settings, TimeProvider.System);
+    private CustomerRentalOrderHandlers Orders => new(_rent.User, _rent.Db, _directory, _rent.Settings, TimeProvider.System, _rent.Notifier);
 
-    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings);
+    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings, _rent.Notifier);
 
     private async Task<Guid> ItemAsync(string name, int quantity = 2000, bool available = true, Action<Application.Items.CreateRentalItemCommand>? change = null)
     {
@@ -283,7 +283,7 @@ public class CustomerRentalTests : IDisposable
         var sentOut = await Orders.Handle(Book(chairs, 10), default);
 
         _rent.As(TestRent.OwnerA);
-        await new ChangeRentalOrderStatusCommandHandler(_rent.User, _rent.Db, TimeProvider.System)
+        await new ChangeRentalOrderStatusCommandHandler(_rent.User, _rent.Db, TimeProvider.System, _rent.Notifier)
             .Handle(new ChangeRentalOrderStatusCommand { Id = sentOut.Id, ToStatus = "OnRent" }, default);
         AsCustomer();
 
@@ -367,6 +367,107 @@ public class CustomerRentalTests : IDisposable
         await act.Should().ThrowAsync<DomainException>().WithMessage("*could not read your profile*");
         (await _rent.Db.RentalOrders.CountAsync()).Should().Be(0);
     }
+
+    // ---- Who is told what, through the bell ------------------------------------------------------
+
+    [Fact]
+    public async Task A_booking_tells_the_business_who_booked_what_and_when()
+    {
+        await VerifyAsync(TestRent.OwnerA);
+        var chairs = await ItemAsync("Plastic chair");
+        AsCustomer();
+
+        var order = await Orders.Handle(Book(chairs, 50), default);
+
+        var notice = _rent.Notifier.Sent.Should().ContainSingle().Subject;
+        notice.UserIds.Should().Equal(TestRent.OwnerA);
+        notice.Kind.Should().Be("RentalBooked");
+        notice.Title.Should().Be("New rent booking");
+        notice.Body.Should().StartWith("Rahul Nair booked 50 × Plastic chair for ");
+        notice.Target.Should().Be("RentalOrder");
+        notice.TargetId.Should().Be(order.Id);
+    }
+
+    [Fact]
+    public async Task The_customer_cancelling_tells_the_business()
+    {
+        await VerifyAsync(TestRent.OwnerA);
+        var chairs = await ItemAsync("Plastic chair");
+        AsCustomer();
+        var order = await Orders.Handle(Book(chairs, 10), default);
+        _rent.Notifier.Sent.Clear();
+
+        await Orders.Handle(new CancelMyRentalCommand { Id = order.Id }, default);
+
+        var notice = _rent.Notifier.Sent.Should().ContainSingle().Subject;
+        notice.UserIds.Should().Equal(TestRent.OwnerA);
+        notice.Kind.Should().Be("RentalCancelledByCustomer");
+        notice.Body.Should().StartWith("Rahul Nair cancelled 10 × Plastic chair for ");
+    }
+
+    [Fact]
+    public async Task The_business_sending_out_and_taking_back_tells_the_customer()
+    {
+        await VerifyAsync(TestRent.OwnerA);
+        var chairs = await ItemAsync("Plastic chair");
+        AsCustomer();
+        var order = await Orders.Handle(Book(chairs, 10), default);
+        _rent.Notifier.Sent.Clear();
+
+        _rent.As(TestRent.OwnerA);
+        var change = new ChangeRentalOrderStatusCommandHandler(_rent.User, _rent.Db, TimeProvider.System, _rent.Notifier);
+        await change.Handle(new ChangeRentalOrderStatusCommand { Id = order.Id, ToStatus = "OnRent" }, default);
+
+        var sentOut = _rent.Notifier.Sent.Should().ContainSingle().Subject;
+        sentOut.UserIds.Should().Equal(CustomerC);
+        sentOut.Kind.Should().Be("RentalOrderUpdated");
+        sentOut.Title.Should().Be("Your rental is on its way");
+        sentOut.TargetId.Should().Be(order.Id);
+    }
+
+    [Fact]
+    public async Task A_message_tells_the_other_side_and_opens_the_conversation()
+    {
+        await VerifyAsync(TestRent.OwnerA);
+        var chairs = await ItemAsync("Plastic chair");
+        AsCustomer();
+        var order = await Orders.Handle(Book(chairs, 10), default);
+        _rent.Notifier.Sent.Clear();
+
+        await Messages.Handle(new SendMyRentalOrderMessageCommand { RentalOrderId = order.Id, Body = "Can you deliver by 9 am?" }, default);
+        _rent.As(TestRent.OwnerA);
+        await Messages.Handle(new SendRentalOrderMessageCommand { RentalOrderId = order.Id, Body = "Yes, 8:30." }, default);
+
+        _rent.Notifier.Sent.Should().HaveCount(2);
+        var toBusiness = _rent.Notifier.Sent[0];
+        toBusiness.UserIds.Should().Equal(TestRent.OwnerA);
+        toBusiness.Title.Should().Be("Rahul Nair", "the business sees who wrote");
+        toBusiness.Body.Should().Be("Can you deliver by 9 am?");
+        toBusiness.Target.Should().Be("RentalOrderChat");
+
+        var toCustomer = _rent.Notifier.Sent[1];
+        toCustomer.UserIds.Should().Equal(CustomerC);
+        toCustomer.Title.Should().Be("Message about Plastic chair", "the customer sees which rental it is about");
+    }
+
+    [Fact]
+    public void An_offline_order_has_no_customer_account_to_tell()
+    {
+        var offline = new RentalOrder { OwnerUserId = TestRent.OwnerA, CustomerName = "Anu", Quantity = 5, Status = Domain.Enums.RentalOrderStatus.OnRent };
+
+        RentNotices.UpdatedByBusiness(offline, "Chair").Should().BeNull();
+        RentNotices.Message(offline, "Chair", fromBusiness: true, "Hi").Should().BeNull();
+        RentNotices.Message(offline, "Chair", fromBusiness: false, "Hi")!.UserIds.Should().Equal(TestRent.OwnerA);
+    }
+
+    [Theory]
+    [InlineData("2026-12-06T05:00:00Z", "2026-12-06T10:00:00Z", "6 Dec")]
+    [InlineData("2026-12-06T05:00:00Z", "2026-12-07T05:00:00Z", "6–7 Dec")]
+    [InlineData("2026-11-30T05:00:00Z", "2026-12-02T05:00:00Z", "30 Nov–2 Dec")]
+    [InlineData("2026-12-06T20:00:00Z", "2026-12-07T05:00:00Z", "7 Dec")]
+    public void Dates_read_the_way_people_say_them_in_india(string start, string end, string expected) =>
+        RentNotices.Dates(new RentalOrder { StartDate = DateTimeOffset.Parse(start), EndDate = DateTimeOffset.Parse(end) })
+            .Should().Be(expected);
 
     private sealed class FakeDirectory : IServiceDirectory
     {

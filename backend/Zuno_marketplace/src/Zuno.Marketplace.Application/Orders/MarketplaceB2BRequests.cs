@@ -71,7 +71,8 @@ public class MarketplaceB2BRequestHandlers(
     IServiceDirectory directory,
     MarketplaceReference reference,
     TimeProvider clock,
-    IOptions<MarketplaceSettings> settings) :
+    IOptions<MarketplaceSettings> settings,
+    IAreaNotifier notifier) :
     IRequestHandler<CreateMarketplaceB2BRequestCommand, MarketplaceB2BRequestDto>,
     IRequestHandler<GetBusinessB2BRequestsQuery, MarketplaceB2BRequestPageDto>,
     IRequestHandler<RespondMarketplaceB2BRequestCommand, MarketplaceB2BRequestDto>,
@@ -125,6 +126,7 @@ public class MarketplaceB2BRequestHandlers(
         };
         dbContext.B2BRequests.Add(row);
         await dbContext.SaveChangesAsync(cancellationToken);
+        notifier.Notify(MarketplaceNotices.B2BRequested(row));
 
         var statuses = await reference.B2BRequestStatusesAsync(cancellationToken);
         return ToDto(row, post.MinOrderQuantity, statuses, asSeller: false, buyerHasPlan: false);
@@ -194,6 +196,7 @@ public class MarketplaceB2BRequestHandlers(
             row.Status = target;
             row.RespondedAt = clock.GetUtcNow();
             await dbContext.SaveChangesAsync(cancellationToken);
+            notifier.Notify(MarketplaceNotices.B2BAnswered(row));
         }
 
         var statuses = await reference.B2BRequestStatusesAsync(cancellationToken);

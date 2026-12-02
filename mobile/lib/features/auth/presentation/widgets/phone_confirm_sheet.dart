@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zuno/core/phone_verification/phone_verifier.dart';
+import 'package:zuno/core/phone_verification/phone_verifier_provider.dart';
 import 'package:zuno/core/theme/app_colors.dart';
 import 'package:zuno/core/utils/formatting.dart';
 import 'package:zuno/core/utils/validators.dart';
@@ -52,8 +56,24 @@ class _PhoneConfirmSheetState extends ConsumerState<PhoneConfirmSheet> {
   bool _isVerifying = false;
   String? _message;
 
+  /// Firebase sends the code itself when the server says so; this hears the phone read it.
+  late final PhoneVerifier _verifier = ref.read(phoneVerifierProvider);
+  StreamSubscription<String?>? _autoRead;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoRead = _verifier.autoVerified.listen((code) {
+      if (!mounted || !(_sent?.viaFirebase ?? false)) return;
+      if (code != null) _code.text = code;
+      _verify(readByPhone: true);
+    });
+  }
+
   @override
   void dispose() {
+    _autoRead?.cancel();
+    _verifier.reset();
     _number.dispose();
     _code.dispose();
     super.dispose();
@@ -75,13 +95,26 @@ class _PhoneConfirmSheetState extends ConsumerState<PhoneConfirmSheet> {
       _message = null;
     });
     try {
-      final sent = await ref
-          .read(phoneCheckRepositoryProvider)
-          .sendMyCode(phone);
+      // Resend after Firebase sent it: Firebase is asked again, the server has nothing to add.
+      final current = _sent;
+      final resendingFirebase =
+          current != null && current.viaFirebase && current.phone == phone;
+      var sent = resendingFirebase
+          ? current
+          : await ref.read(phoneCheckRepositoryProvider).sendMyCode(phone);
       if (!mounted) return;
       if (sent.alreadyVerified) {
         await _finish();
         return;
+      }
+      if (sent.viaFirebase) {
+        await _verifier.send(phone, resend: resendingFirebase);
+        sent = sent.restarted(
+          sent.resendInSeconds > 0 && !resendingFirebase
+              ? sent.resendInSeconds
+              : firebaseResendSeconds,
+        );
+        if (!mounted) return;
       }
       _code.clear();
       setState(() => _sent = sent);
@@ -92,11 +125,12 @@ class _PhoneConfirmSheetState extends ConsumerState<PhoneConfirmSheet> {
     }
   }
 
-  Future<void> _verify() async {
+  Future<void> _verify({bool readByPhone = false}) async {
+    if (_isVerifying) return;
     final phone = _sent?.phone;
     final code = _code.text.trim();
     if (phone == null) return;
-    if (code.isEmpty) {
+    if (code.isEmpty && !readByPhone) {
       setState(() => _message = 'Enter the code we sent.');
       return;
     }
@@ -106,7 +140,17 @@ class _PhoneConfirmSheetState extends ConsumerState<PhoneConfirmSheet> {
       _message = null;
     });
     try {
-      await ref.read(phoneCheckRepositoryProvider).verifyMyCode(phone, code);
+      // Firebase sent it: Firebase checks the code, and its proof goes to the server instead.
+      final firebaseIdToken = (_sent?.viaFirebase ?? false)
+          ? await _verifier.confirm(code)
+          : null;
+      await ref
+          .read(phoneCheckRepositoryProvider)
+          .verifyMyCode(
+            phone,
+            code: firebaseIdToken == null ? code : null,
+            firebaseIdToken: firebaseIdToken,
+          );
       if (!mounted) return;
       await _finish();
     } catch (e) {
@@ -169,10 +213,13 @@ class _PhoneConfirmSheetState extends ConsumerState<PhoneConfirmSheet> {
                 Center(
                   child: TextButton(
                     key: const ValueKey('phone-change-number'),
-                    onPressed: () => setState(() {
-                      _sent = null;
-                      _message = null;
-                    }),
+                    onPressed: () {
+                      _verifier.reset();
+                      setState(() {
+                        _sent = null;
+                        _message = null;
+                      });
+                    },
                     child: const Text('Change number'),
                   ),
                 ),

@@ -26,7 +26,7 @@ public class PaymentTests : IDisposable
 
     private RentalOrderCreateHandlers Create => new(_rent.User, _rent.Db, TimeProvider.System);
 
-    private RentalPaymentHandlers Payments => new(_rent.User, _rent.Db, _gateway, TimeProvider.System);
+    private RentalPaymentHandlers Payments => new(_rent.User, _rent.Db, _gateway, TimeProvider.System, _rent.Notifier);
 
     private RentalOrderQueryHandlers Queries => new(_rent.User, _rent.Db, _rent.Settings);
 
@@ -34,9 +34,9 @@ public class PaymentTests : IDisposable
 
     private RentalPaymentSettingsHandler Settings => new(_rent.User, _rent.Db, _directory, TimeProvider.System);
 
-    private CustomerRentalOrderHandlers CustomerOrders => new(_rent.User, _rent.Db, _directory, _rent.Settings, TimeProvider.System);
+    private CustomerRentalOrderHandlers CustomerOrders => new(_rent.User, _rent.Db, _directory, _rent.Settings, TimeProvider.System, _rent.Notifier);
 
-    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, TimeProvider.System);
+    private ChangeRentalOrderStatusCommandHandler Change => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Notifier);
 
     /// <summary>Tomorrow 00:00 to the day after, 23:59 — two days, as the app sends them.</summary>
     private static (DateTimeOffset Start, DateTimeOffset End) TwoDays()

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:zuno/core/phone_verification/phone_verifier.dart';
+import 'package:zuno/core/phone_verification/phone_verifier_provider.dart';
 import 'package:zuno/core/theme/app_colors.dart';
 import 'package:zuno/core/utils/validators.dart';
 import 'package:zuno/features/rental/domain/entities/rental_customer.dart';
@@ -56,6 +58,20 @@ class _RentalPhoneVerifyFieldState
   int _resendIn = 0;
   Timer? _timer;
 
+  /// Firebase sends the code itself when the server says so; this hears the phone read it.
+  late final PhoneVerifier _verifier = ref.read(phoneVerifierProvider);
+  StreamSubscription<String?>? _autoRead;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoRead = _verifier.autoVerified.listen((code) {
+      if (!mounted || !(_sent?.viaFirebase ?? false) || !_codeShown) return;
+      if (code != null) _code.text = code;
+      _verify(readByPhone: true);
+    });
+  }
+
   String? get _digits => Validators.indianMobileDigits(widget.controller.text);
 
   bool get _isVerified => RentalPhoneVerifyField.isVerified(
@@ -83,6 +99,8 @@ class _RentalPhoneVerifyFieldState
 
   @override
   void dispose() {
+    _autoRead?.cancel();
+    _verifier.reset();
     _timer?.cancel();
     _code.dispose();
     super.dispose();
@@ -108,17 +126,29 @@ class _RentalPhoneVerifyFieldState
       _message = null;
     });
     try {
-      final sent = await ref
-          .read(rentalCustomerRepositoryProvider)
-          .sendPhoneCode(phone);
+      // Resend after Firebase sent it: Firebase is asked again, the server has nothing to add.
+      final current = _sent;
+      final resendingFirebase =
+          current != null && current.viaFirebase && current.phone == phone;
+      final sent = resendingFirebase
+          ? current
+          : await ref
+                .read(rentalCustomerRepositoryProvider)
+                .sendPhoneCode(phone);
       if (!mounted) return;
       if (sent.alreadyVerified) {
         widget.onVerified(sent.phone);
         return;
       }
+      var wait = sent.resendInSeconds;
+      if (sent.viaFirebase) {
+        await _verifier.send(phone, resend: resendingFirebase);
+        if (!mounted) return;
+        if (wait <= 0 || resendingFirebase) wait = firebaseResendSeconds;
+      }
       _code.clear();
       setState(() => _sent = sent);
-      _startCountdown(sent.resendInSeconds);
+      _startCountdown(wait);
     } catch (e) {
       if (mounted) setState(() => _message = e.toString());
     } finally {
@@ -126,11 +156,12 @@ class _RentalPhoneVerifyFieldState
     }
   }
 
-  Future<void> _verify() async {
+  Future<void> _verify({bool readByPhone = false}) async {
+    if (_isVerifying) return;
     final phone = _digits;
     final code = _code.text.trim();
     if (phone == null) return;
-    if (code.isEmpty) {
+    if (code.isEmpty && !readByPhone) {
       setState(() => _message = 'Enter the code we sent.');
       return;
     }
@@ -140,9 +171,17 @@ class _RentalPhoneVerifyFieldState
       _message = null;
     });
     try {
+      // Firebase sent it: Firebase checks the code, and its proof goes to the server instead.
+      final firebaseIdToken = (_sent?.viaFirebase ?? false)
+          ? await _verifier.confirm(code)
+          : null;
       await ref
           .read(rentalCustomerRepositoryProvider)
-          .verifyPhoneCode(phone, code);
+          .verifyPhoneCode(
+            phone,
+            code: firebaseIdToken == null ? code : null,
+            firebaseIdToken: firebaseIdToken,
+          );
       if (!mounted) return;
       _timer?.cancel();
       setState(() => _sent = null);
@@ -290,11 +329,11 @@ class _RentalPhoneVerifyFieldState
               ),
             ],
           ),
-          // No SMS is sent yet: the server hands the code back so the flow can be used meanwhile.
+          // A local run sends no SMS: the server hands the code back so the flow can be tried.
           if (_sent!.testCode case final code?) ...[
             const SizedBox(height: 8),
             Text(
-              'Test code: $code (SMS will come later)',
+              'Test code: $code',
               key: const ValueKey('booking-test-code'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,

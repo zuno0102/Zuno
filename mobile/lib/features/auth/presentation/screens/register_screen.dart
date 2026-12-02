@@ -1,7 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:zuno/core/constants/app_constants.dart';
+import 'package:zuno/core/phone_verification/phone_verifier.dart';
+import 'package:zuno/core/phone_verification/phone_verifier_provider.dart';
 import 'package:zuno/core/ui_config/ui_config.dart';
 import 'package:zuno/core/utils/ui_lookup.dart';
 import 'package:zuno/core/utils/validators.dart';
@@ -44,8 +48,27 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   /// The server's answer on the code step (wrong, expired, too many asks).
   String? _codeMessage;
 
+  /// Firebase sends the code itself when the server says so; this hears the phone read it.
+  late final PhoneVerifier _verifier = ref.read(phoneVerifierProvider);
+  StreamSubscription<String?>? _autoRead;
+
+  @override
+  void initState() {
+    super.initState();
+    _autoRead = _verifier.autoVerified.listen(_readByPhone);
+  }
+
+  /// The phone read Firebase's SMS by itself: the code goes in, and the account is made as if typed.
+  void _readByPhone(String? code) {
+    if (!mounted || !(_sent?.viaFirebase ?? false)) return;
+    if (code != null) _codeController.text = code;
+    _verify(readByPhone: true);
+  }
+
   @override
   void dispose() {
+    _autoRead?.cancel();
+    _verifier.reset();
     _codeController.dispose();
     _firstNameController.dispose();
     _lastNameController.dispose();
@@ -102,10 +125,47 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     }
 
     _codeController.clear();
+    if (sent.viaFirebase) {
+      setState(() => _isSending = true);
+      final started = await _sendByFirebase(sent);
+      if (!mounted) return;
+      setState(() => _isSending = false);
+      if (started == null) return;
+      setState(() {
+        _sent = started;
+        _codeMessage = null;
+      });
+      return;
+    }
     setState(() {
       _sent = sent;
       _codeMessage = null;
     });
+  }
+
+  /// Asks Firebase for the code the server left to it; null (with the reason on the form) when it
+  /// could not be sent.
+  Future<PhoneCodeSent?> _sendByFirebase(
+    PhoneCodeSent sent, {
+    bool resend = false,
+  }) async {
+    try {
+      await _verifier.send(sent.phone, resend: resend);
+      return sent.restarted(
+        sent.resendInSeconds > 0 ? sent.resendInSeconds : firebaseResendSeconds,
+      );
+    } on PhoneVerificationException catch (e) {
+      if (mounted) {
+        setState(() {
+          if (resend) {
+            _codeMessage = e.message;
+          } else {
+            _formError = e.message;
+          }
+        });
+      }
+      return null;
+    }
   }
 
   Future<PhoneCodeSent> _sendCode() => ref
@@ -125,6 +185,14 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _codeMessage = null;
     });
     try {
+      final current = _sent;
+      if (current != null && current.viaFirebase) {
+        final again = await _sendByFirebase(current, resend: true);
+        if (!mounted || again == null) return;
+        _codeController.clear();
+        setState(() => _sent = again);
+        return;
+      }
       final sent = await _sendCode();
       if (!mounted) return;
       _codeController.clear();
@@ -138,9 +206,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   /// Step 2: the account is made with the code. The login is saved, then the session is read
   /// again, which signs the person in exactly as opening the app would.
-  Future<void> _verify() async {
+  Future<void> _verify({bool readByPhone = false}) async {
+    if (_isVerifying) return;
     final code = _codeController.text.trim();
-    if (code.isEmpty) {
+    if (code.isEmpty && !readByPhone) {
       setState(() => _codeMessage = 'Enter the code we sent.');
       return;
     }
@@ -150,6 +219,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _codeMessage = null;
     });
     try {
+      // Firebase sent it: Firebase checks the code, and its proof goes to the server instead.
+      final firebaseIdToken = (_sent?.viaFirebase ?? false)
+          ? await _verifier.confirm(code)
+          : null;
       await ref
           .read(authRepositoryProvider)
           .register(
@@ -159,7 +232,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             firstName: _firstNameController.text.trim(),
             lastName: _lastNameController.text.trim(),
             role: _role,
-            phoneCode: code,
+            phoneCode: firebaseIdToken == null ? code : null,
+            firebaseIdToken: firebaseIdToken,
           );
       ref.invalidate(authProvider);
     } catch (e) {
@@ -170,10 +244,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   }
 
   /// Back to the form, with everything still filled in.
-  void _changeNumber() => setState(() {
-    _sent = null;
-    _codeMessage = null;
-  });
+  void _changeNumber() {
+    _verifier.reset();
+    setState(() {
+      _sent = null;
+      _codeMessage = null;
+    });
+  }
 
   Widget _codeStep(ThemeData theme, PhoneCodeSent sent) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,

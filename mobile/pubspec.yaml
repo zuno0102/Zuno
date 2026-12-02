@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.25.0+89
+version: 1.26.0+90
 
 environment:
   sdk: ^3.12.2
@@ -83,6 +83,8 @@ dependencies:
   # Picking a resume or certificate PDF for a job application. image_picker only reaches photos,
   # and nothing else in the app or Flutter opens the system document picker.
   file_picker: ^13.3.0
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
 
 dev_dependencies:
   flutter_test:
