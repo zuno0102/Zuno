@@ -6,6 +6,9 @@ public class BusinessSummaryDto
 
     public string BusinessName { get; set; } = string.Empty;
 
+    /// <summary>The owner's account: what a report names, and who a customer blocks.</summary>
+    public Guid UserId { get; set; }
+
     public string? Description { get; set; }
 
     public string? LogoUrl { get; set; }

@@ -25,6 +25,9 @@ PlanOfferModel _$PlanOfferModelFromJson(Map<String, dynamic> json) =>
       includesService: json['includesService'] as bool? ?? false,
       includesRent: json['includesRent'] as bool? ?? false,
       includesMarketplace: json['includesMarketplace'] as bool? ?? false,
+      playProductId: json['playProductId'] as String?,
+      appStoreProductId: json['appStoreProductId'] as String?,
+      displayAppPrice: json['displayAppPrice'] as String?,
     );
 
 BusinessPlanModel _$BusinessPlanModelFromJson(Map<String, dynamic> json) =>
@@ -49,6 +52,8 @@ BusinessPlanModel _$BusinessPlanModelFromJson(Map<String, dynamic> json) =>
               ?.map((e) => PlanOfferModel.fromJson(e as Map<String, dynamic>))
               .toList() ??
           const [],
+      googlePlayBilling: json['googlePlayBilling'] as bool? ?? false,
+      appStoreBilling: json['appStoreBilling'] as bool? ?? false,
     );
 
 PlanPaymentModel _$PlanPaymentModelFromJson(Map<String, dynamic> json) =>

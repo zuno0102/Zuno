@@ -82,7 +82,6 @@ internal static class RentalOrderReader
             {
                 o.Id,
                 o.RentalItemId,
-                ItemName = o.RentalItem.Name,
                 BusinessName = dbContext.RentalBusinesses
                     .Where(b => b.OwnerUserId == o.OwnerUserId)
                     .Select(b => b.Name)
@@ -142,6 +141,9 @@ internal static class RentalOrderReader
                 .ToListAsync(cancellationToken))
             .ToLookup(p => p.RentalOrderId);
 
+        // Read on their own: an item the business removed still names its orders.
+        var itemNames = await dbContext.ItemNamesAsync(rows.Select(r => r.RentalItemId), cancellationToken);
+
         return rows.Select(o =>
         {
             statuses.TryGetValue(o.Status, out var status);
@@ -164,7 +166,7 @@ internal static class RentalOrderReader
             {
                 Id = o.Id,
                 RentalItemId = o.RentalItemId,
-                ItemName = o.ItemName,
+                ItemName = itemNames.GetValueOrDefault(o.RentalItemId, string.Empty),
                 BusinessName = o.BusinessName,
                 CustomerName = o.CustomerName,
                 CustomerPhone = o.CustomerPhone,

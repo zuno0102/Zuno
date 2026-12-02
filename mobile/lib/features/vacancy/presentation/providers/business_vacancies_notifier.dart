@@ -1,4 +1,5 @@
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zuno/core/store_billing/store_purchaser.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy_draft.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy_payment.dart';
@@ -55,6 +56,25 @@ class BusinessVacanciesNotifier extends _$BusinessVacanciesNotifier {
     await ref
         .read(vacancyRepositoryProvider)
         .confirmPayment(id, paymentId: paymentId, signature: signature),
+  );
+
+  /// Applies a listing fee bought in the Android or iPhone app.
+  Future<Vacancy> confirmStorePayment(
+    String id, {
+    required String feePlanId,
+    required StoreChannel channel,
+    required String productId,
+    required String token,
+  }) async => _put(
+    await ref
+        .read(vacancyRepositoryProvider)
+        .confirmStorePayment(
+          id,
+          feePlanId: feePlanId,
+          channel: channel,
+          productId: productId,
+          token: token,
+        ),
   );
 
   /// Takes the vacancy off the list once the server has deleted it.

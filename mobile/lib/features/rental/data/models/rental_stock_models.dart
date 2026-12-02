@@ -464,6 +464,7 @@ class RentalOrderMessageModel {
     required this.body,
     required this.sentAt,
     this.readAt,
+    this.senderUserId,
   });
 
   factory RentalOrderMessageModel.fromJson(Map<String, dynamic> json) =>
@@ -474,6 +475,7 @@ class RentalOrderMessageModel {
   final String senderRole;
   final bool isMine;
   final String senderName;
+  final String? senderUserId;
   final String body;
   final DateTime sentAt;
   final DateTime? readAt;
@@ -486,6 +488,7 @@ class RentalOrderMessageModel {
     senderRole: senderRole,
     isMine: isMine,
     senderName: senderName,
+    senderUserId: senderUserId,
     body: body,
     sentAt: sentAt.toLocal(),
     readAt: readAt?.toLocal(),

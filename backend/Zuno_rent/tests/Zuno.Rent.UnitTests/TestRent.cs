@@ -49,6 +49,9 @@ internal sealed class TestRent : IDisposable
     /// <summary>What the handlers asked to tell the bell, in order.</summary>
     public FakeNotifier Notifier { get; } = new();
 
+    /// <summary>The block check the Service API answers; nobody blocked by default.</summary>
+    public FakeMessageBlocks Blocks { get; } = new();
+
     public SaveRentalItemHandlers SaveHandlers => new(User, Db, Settings, PlanGate);
 
     public RentalItemMediaHandlers MediaHandlers => new(User, Db, Storage);
@@ -139,6 +142,15 @@ internal sealed class FakeNotifier : IAreaNotifier
     public List<AreaNotice> Sent { get; } = [];
 
     public void Notify(AreaNotice notice) => Sent.Add(notice);
+}
+
+/// <summary>Says two people blocked each other when the pair was added.</summary>
+internal sealed class FakeMessageBlocks : IMessageBlocks
+{
+    public HashSet<(Guid, Guid)> Pairs { get; } = [];
+
+    public Task<bool> BlockedEitherWayAsync(Guid firstUserId, Guid secondUserId, CancellationToken cancellationToken) =>
+        Task.FromResult(Pairs.Contains((firstUserId, secondUserId)) || Pairs.Contains((secondUserId, firstUserId)));
 }
 
 internal sealed class FakeCurrentUser : ICurrentUser

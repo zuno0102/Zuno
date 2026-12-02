@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:zuno/features/booking/domain/entities/booking_message.dart';
+import 'package:zuno/features/moderation/domain/moderation.dart';
+import 'package:zuno/features/moderation/presentation/widgets/report_menu_button.dart';
+import 'package:zuno/features/moderation/presentation/widgets/report_sheet.dart';
 import 'package:zuno/features/booking/presentation/providers/booking_message_providers.dart';
 import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/app_messages.dart';
@@ -52,8 +55,12 @@ class ChatScreen extends ConsumerStatefulWidget {
     required this.messages,
     required this.onSend,
     this.onOpenOrder,
+    this.reportArea = ReportArea.service,
     super.key,
   });
+
+  /// Which API the conversation lives in, for a report of the person or one of their messages.
+  final ReportArea reportArea;
 
   /// The line under the other side's name: what the order is for, or what the chat is about.
   final String title;
@@ -75,6 +82,12 @@ class ChatScreen extends ConsumerStatefulWidget {
 }
 
 class _ChatScreenState extends ConsumerState<ChatScreen> {
+  /// The other person's account, from any message of theirs; null until they have written.
+  static String? _counterpartId(List<BookingMessage>? messages) => messages
+      ?.where((m) => !m.isMine && (m.senderUserId?.isNotEmpty ?? false))
+      .map((m) => m.senderUserId)
+      .firstOrNull;
+
   final _controller = TextEditingController();
   final _scrollController = ScrollController();
   bool _isSending = false;
@@ -182,6 +195,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   child: heading,
                 ),
               ),
+        actions: [
+          // Report or block the other person, once they have written (their account comes with
+          // their messages).
+          if (_counterpartId(messagesAsync.value) case final counterpart?)
+            ReportMenuButton(
+              target: ReportTarget(
+                area: widget.reportArea,
+                contentType: ReportContentType.user,
+                contentId: counterpart,
+                reportedUserId: counterpart,
+                label: widget.counterpartName,
+              ),
+              blockName: widget.counterpartName,
+            ),
+        ],
       ),
       body: Column(
         children: [
@@ -207,6 +235,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   itemCount: messages.length,
                   itemBuilder: (context, index) => _Bubble(
                     message: messages[index],
+                    // Long-press someone else's message to report it.
+                    onLongPress: messages[index].isMine
+                        ? null
+                        : () => showReportSheet(
+                            context,
+                            ReportTarget(
+                              area: widget.reportArea,
+                              contentType: ReportContentType.message,
+                              contentId: messages[index].id,
+                              reportedUserId: messages[index].senderUserId,
+                              label: 'this message',
+                            ),
+                          ),
                     // The other person's name over the first of their messages in a run, so it is
                     // plain who wrote what without reading every line.
                     showName:
@@ -238,9 +279,13 @@ class _Bubble extends StatelessWidget {
     required this.message,
     required this.showTime,
     this.showName = false,
+    this.onLongPress,
   });
 
   final BookingMessage message;
+
+  /// Someone else's message: long-press to report it.
+  final VoidCallback? onLongPress;
   final bool showTime;
   final bool showName;
 
@@ -251,71 +296,76 @@ class _Bubble extends StatelessWidget {
 
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.78,
-        ),
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: mine
-              ? theme.colorScheme.primary
-              : theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(14),
-            topRight: const Radius.circular(14),
-            bottomLeft: Radius.circular(mine ? 14 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 14),
+      child: GestureDetector(
+        onLongPress: onLongPress,
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.78,
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (showName && message.senderName.isNotEmpty) ...[
+          margin: const EdgeInsets.symmetric(vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: mine
+                ? theme.colorScheme.primary
+                : theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.only(
+              topLeft: const Radius.circular(14),
+              topRight: const Radius.circular(14),
+              bottomLeft: Radius.circular(mine ? 14 : 4),
+              bottomRight: Radius.circular(mine ? 4 : 14),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (showName && message.senderName.isNotEmpty) ...[
+                Text(
+                  message.senderName,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+              ],
               Text(
-                message.senderName,
-                style: theme.textTheme.labelMedium?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w700,
+                message.body,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: mine ? theme.colorScheme.onPrimary : null,
                 ),
               ),
-              const SizedBox(height: 2),
-            ],
-            Text(
-              message.body,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: mine ? theme.colorScheme.onPrimary : null,
-              ),
-            ),
-            if (showTime) ...[
-              const SizedBox(height: 3),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    _clock(message.sentAt),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: mine
-                          ? theme.colorScheme.onPrimary.withValues(alpha: 0.75)
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  // Only on your own, because "read" is something the other side did.
-                  if (mine) ...[
-                    const SizedBox(width: 4),
-                    Icon(
-                      message.isRead ? Icons.done_all : Icons.done,
-                      size: 13,
-                      color: theme.colorScheme.onPrimary.withValues(
-                        alpha: 0.75,
+              if (showTime) ...[
+                const SizedBox(height: 3),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _clock(message.sentAt),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: mine
+                            ? theme.colorScheme.onPrimary.withValues(
+                                alpha: 0.75,
+                              )
+                            : theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    // Only on your own, because "read" is something the other side did.
+                    if (mine) ...[
+                      const SizedBox(width: 4),
+                      Icon(
+                        message.isRead ? Icons.done_all : Icons.done,
+                        size: 13,
+                        color: theme.colorScheme.onPrimary.withValues(
+                          alpha: 0.75,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

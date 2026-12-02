@@ -17,6 +17,7 @@ MarketplaceCardModel _$MarketplaceCardModelFromJson(
   tradeType: json['tradeType'] as String,
   districtName: json['districtName'] as String,
   businessName: json['businessName'] as String,
+  ownerUserId: json['ownerUserId'] as String?,
   subCategoryName: json['subCategoryName'] as String?,
   price: (json['price'] as num?)?.toDouble(),
   originalPrice: (json['originalPrice'] as num?)?.toDouble(),

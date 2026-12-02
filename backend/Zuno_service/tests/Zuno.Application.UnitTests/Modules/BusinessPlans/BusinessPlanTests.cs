@@ -65,7 +65,9 @@ public class BusinessPlanTests
         user.Setup(u => u.UserId).Returns(Owner);
         var clock = new Mock<IDateTimeProvider>();
         clock.Setup(c => c.UtcNow).Returns(() => _now);
-        return new BusinessPlanHandlers(user.Object, _db.Object, clock.Object, _payments.Object, Options.Create(_razorpay), Rules, Reconciler);
+        return new BusinessPlanHandlers(
+            user.Object, _db.Object, clock.Object, _payments.Object, Options.Create(_razorpay), Rules, Reconciler,
+            Mock.Of<IGooglePlayReceipts>(), Mock.Of<IAppStoreReceipts>());
     }
 
     private BusinessService LiveService(string name, int minutesAgo = 60)

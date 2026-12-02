@@ -83,6 +83,16 @@ public class ZunoDbContext(
 
     public DbSet<PhoneVerification> PhoneVerifications => Set<PhoneVerification>();
 
+    public DbSet<RenewalItem> RenewalItems => Set<RenewalItem>();
+
+    public DbSet<BannerPlan> BannerPlans => Set<BannerPlan>();
+
+    public DbSet<BannerImageRules> BannerImageRules => Set<BannerImageRules>();
+
+    public DbSet<ContentReport> ContentReports => Set<ContentReport>();
+
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+
     public DbSet<VacancyJobType> VacancyJobTypes => Set<VacancyJobType>();
 
     public DbSet<VacancyFeePlan> VacancyFeePlans => Set<VacancyFeePlan>();
@@ -92,6 +102,8 @@ public class ZunoDbContext(
     public DbSet<BusinessSubscription> BusinessSubscriptions => Set<BusinessSubscription>();
 
     public DbSet<PlanPausedListing> PlanPausedListings => Set<PlanPausedListing>();
+
+    public DbSet<StorePurchase> StorePurchases => Set<StorePurchase>();
 
     public DbSet<Vacancy> Vacancies => Set<Vacancy>();
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:zuno/core/router/push_screen.dart';
 import 'package:zuno/features/booking/presentation/screens/booking_chat_screen.dart';
+import 'package:zuno/features/moderation/domain/moderation.dart';
 import 'package:zuno/features/rental/domain/entities/rental_customer.dart';
 import 'package:zuno/features/rental/domain/entities/rental_stock.dart';
 import 'package:zuno/features/rental/presentation/providers/rental_order_providers.dart';
@@ -32,6 +33,8 @@ class RentalOrderChatScreen extends StatelessWidget {
         : '${order.quantity} × ${order.itemName}',
     counterpartName: rentalCounterpartName(order, audience),
     messages: rentalOrderConversationProvider(order.id, audience),
+    // The conversation lives in the Rent API, so reports of it name Rent.
+    reportArea: ReportArea.rent,
     onSend: (ref, body) => ref
         .read(rentalOrderConversationProvider(order.id, audience).notifier)
         .send(body),

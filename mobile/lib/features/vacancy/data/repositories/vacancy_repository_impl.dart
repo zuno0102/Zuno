@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:zuno/core/store_billing/store_purchaser.dart';
 import 'package:zuno/features/vacancy/data/datasources/vacancy_remote_datasource.dart';
 import 'package:zuno/features/vacancy/data/models/vacancy_model.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy.dart';
@@ -63,6 +64,21 @@ class VacancyRepositoryImpl implements VacancyRepository {
     id,
     paymentId: paymentId,
     signature: signature,
+  )).toEntity();
+
+  @override
+  Future<Vacancy> confirmStorePayment(
+    String id, {
+    required String feePlanId,
+    required StoreChannel channel,
+    required String productId,
+    required String token,
+  }) async => (await _remote.confirmStorePayment(
+    id,
+    feePlanId: feePlanId,
+    channel: channel.apiName,
+    productId: productId,
+    token: token,
   )).toEntity();
 
   @override

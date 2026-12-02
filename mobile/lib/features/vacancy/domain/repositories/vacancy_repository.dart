@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:zuno/core/store_billing/store_purchaser.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy_application.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy_draft.dart';
@@ -31,6 +32,15 @@ abstract interface class VacancyRepository {
     String id, {
     String? paymentId,
     String? signature,
+  });
+
+  /// A listing fee bought in the Android or iPhone app: the store's receipt, checked by the server.
+  Future<Vacancy> confirmStorePayment(
+    String id, {
+    required String feePlanId,
+    required StoreChannel channel,
+    required String productId,
+    required String token,
   });
 
   /// One vacancy's applicants, or with a null [vacancyId] every vacancy's.

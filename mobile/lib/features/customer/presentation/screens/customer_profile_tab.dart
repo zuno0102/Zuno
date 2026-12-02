@@ -18,6 +18,7 @@ import 'package:zuno/shared/widgets/avatar_crop_screen.dart';
 import 'package:zuno/core/router/push_screen.dart';
 import 'package:zuno/shared/widgets/confirm_dialog.dart';
 import 'package:zuno/features/auth/presentation/widgets/delete_account_sheet.dart';
+import 'package:zuno/features/moderation/presentation/screens/blocked_users_screen.dart';
 
 /// The customer's account page.
 ///
@@ -86,6 +87,11 @@ class CustomerProfileTab extends ConsumerWidget {
               icon: Icons.shield_outlined,
               title: 'App permissions',
               onTap: () => pushScreen(context, const AppPermissionsScreen()),
+            ),
+            _SettingsRow(
+              icon: Icons.block,
+              title: 'Blocked users',
+              onTap: () => pushScreen(context, const BlockedUsersScreen()),
             ),
             _SettingsRow(
               icon: Icons.badge_outlined,

@@ -7,7 +7,11 @@ using Zuno.Application.Modules.Vacancies.DTOs;
 
 namespace Zuno.Application.Modules.Vacancies.Queries.GetVacancyOptions;
 
-public class GetVacancyOptionsQueryHandler(IApplicationDbContext dbContext, IOptions<VacancySettings> settings)
+public class GetVacancyOptionsQueryHandler(
+    IApplicationDbContext dbContext,
+    IOptions<VacancySettings> settings,
+    IGooglePlayReceipts googlePlay,
+    IAppStoreReceipts appStore)
     : IRequestHandler<GetVacancyOptionsQuery, VacancyOptionsDto>
 {
     public async Task<VacancyOptionsDto> Handle(GetVacancyOptionsQuery request, CancellationToken cancellationToken) => new()
@@ -22,9 +26,20 @@ public class GetVacancyOptionsQueryHandler(IApplicationDbContext dbContext, IOpt
             .AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder)
-            .Select(p => new VacancyFeePlanDto { Id = p.Id, Name = p.Name, Amount = p.Amount, ListingDays = p.ListingDays })
+            .Select(p => new VacancyFeePlanDto
+            {
+                Id = p.Id,
+                Name = p.Name,
+                Amount = p.Amount,
+                ListingDays = p.ListingDays,
+                PlayProductId = p.PlayProductId,
+                AppStoreProductId = p.AppStoreProductId,
+                DisplayAppPrice = p.DisplayAppPrice,
+            })
             .ToListAsync(cancellationToken),
         AllowedFileExtensions = [.. settings.Value.AllowedFileExtensions],
         MaxFileSizeBytes = settings.Value.MaxFileSizeBytes,
+        GooglePlayBilling = googlePlay.IsConfigured,
+        AppStoreBilling = appStore.IsConfigured,
     };
 }

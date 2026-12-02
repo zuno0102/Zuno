@@ -15,6 +15,7 @@ class MarketplaceCardModel {
     required this.tradeType,
     required this.districtName,
     required this.businessName,
+    this.ownerUserId,
     this.subCategoryName,
     this.price,
     this.originalPrice,
@@ -53,6 +54,7 @@ class MarketplaceCardModel {
   final String? area;
   final String districtName;
   final String businessName;
+  final String? ownerUserId;
   final DateTime? startsAt;
   final DateTime? endsAt;
   final double? latitude;
@@ -79,6 +81,7 @@ class MarketplaceCardModel {
     area: area,
     districtName: districtName,
     businessName: businessName,
+    ownerUserId: ownerUserId,
     startsAt: startsAt?.toLocal(),
     endsAt: endsAt?.toLocal(),
     latitude: latitude,

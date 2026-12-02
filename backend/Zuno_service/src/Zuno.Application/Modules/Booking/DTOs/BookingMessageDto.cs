@@ -22,6 +22,9 @@ public class BookingMessageDto
 
     public string SenderName { get; set; } = string.Empty;
 
+    /// <summary>Who wrote it: what a report or a block names.</summary>
+    public Guid SenderUserId { get; set; }
+
     public string Body { get; set; } = string.Empty;
 
     public DateTimeOffset SentAt { get; set; }

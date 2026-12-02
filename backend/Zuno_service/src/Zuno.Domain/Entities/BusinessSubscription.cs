@@ -42,6 +42,9 @@ public class BusinessSubscription : BaseEntity
 
     public DateTimeOffset? PaidAt { get; set; }
 
+    /// <summary>Where it was paid: Razorpay on the website, or the Android or iPhone app's store.</summary>
+    public PaymentChannel PaymentChannel { get; set; } = PaymentChannel.Razorpay;
+
     /// <summary>The idempotency key for the payment order, so a retried start never charges twice.</summary>
     public string PaymentKey => $"plan{Id:N}";
 

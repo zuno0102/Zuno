@@ -18,6 +18,7 @@ WorkMessageModel _$WorkMessageModelFromJson(Map<String, dynamic> json) =>
       readAt: json['readAt'] == null
           ? null
           : DateTime.parse(json['readAt'] as String),
+      senderUserId: json['senderUserId'] as String?,
     );
 
 WorkThreadModel _$WorkThreadModelFromJson(Map<String, dynamic> json) =>

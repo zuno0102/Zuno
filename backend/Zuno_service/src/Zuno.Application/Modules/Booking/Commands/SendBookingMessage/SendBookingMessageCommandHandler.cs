@@ -3,6 +3,7 @@ using Zuno.Application.Common.Interfaces;
 using Zuno.Application.Modules.Booking.Common;
 using Zuno.Application.Modules.Booking.DTOs;
 using Zuno.Application.Modules.Booking.Events;
+using Zuno.Application.Modules.Moderation;
 using Zuno.Domain.Entities;
 using Zuno.Domain.Exceptions;
 
@@ -45,6 +46,9 @@ public class SendBookingMessageCommandHandler(
                 });
         }
 
+        // Either side blocked the other: nothing more is said in this thread.
+        await MessageBlocks.EnsureCanMessageAsync(dbContext, sender.UserId, sender.CounterpartUserId, cancellationToken);
+
         var message = new BookingMessage
         {
             BookingId = request.BookingId,
@@ -75,6 +79,7 @@ public class SendBookingMessageCommandHandler(
             // Always true: you are reading back what you just sent.
             IsMine = true,
             SenderName = sender.DisplayName,
+            SenderUserId = message.SenderUserId,
             Body = message.Body,
             SentAt = message.CreatedDate,
             ReadAt = null,

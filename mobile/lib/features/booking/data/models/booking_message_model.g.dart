@@ -18,6 +18,7 @@ BookingMessageModel _$BookingMessageModelFromJson(Map<String, dynamic> json) =>
       readAt: json['readAt'] == null
           ? null
           : DateTime.parse(json['readAt'] as String),
+      senderUserId: json['senderUserId'] as String?,
     );
 
 BookingThreadModel _$BookingThreadModelFromJson(Map<String, dynamic> json) =>

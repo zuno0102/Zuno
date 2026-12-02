@@ -35,6 +35,8 @@ public class BookingMessagesTests
     public BookingMessagesTests()
     {
         _clock.Setup(c => c.UtcNow).Returns(_now);
+        // Nobody blocked anybody unless a test says so.
+        _db.Setup(d => d.UserBlocks).Returns(TestDbSet.From<UserBlock>());
     }
 
     private Domain.Entities.Booking Booking(

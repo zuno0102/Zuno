@@ -22,13 +22,15 @@ namespace Zuno.Api.Controllers;
 [Authorize(Policy = AuthorizationPolicyNames.RequireSuperAdminRole)]
 public class AdminBusinessesController(ISender mediator) : ControllerBase
 {
-    /// <param name="status">Pending, Verified or Rejected. Omit for all.</param>
+    /// <param name="status">Pending, Verified, Rejected, Active, Inactive, Paid or Free. Omit (or All) for all.</param>
+    /// <param name="search">Part of the business name, owner's name, email or mobile.</param>
     [HttpGet]
     public async Task<IActionResult> List(
         [FromQuery] string? status,
+        [FromQuery] string? search,
         CancellationToken cancellationToken)
     {
-        var result = await mediator.Send(new GetBusinessesForReviewQuery(status), cancellationToken);
+        var result = await mediator.Send(new GetBusinessesForReviewQuery(status, search), cancellationToken);
         return Ok(result);
     }
 

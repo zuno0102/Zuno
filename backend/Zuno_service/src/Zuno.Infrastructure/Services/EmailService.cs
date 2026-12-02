@@ -64,6 +64,12 @@ public class EmailService(ILogger<EmailService> logger, IHostEnvironment environ
         return Task.CompletedTask;
     }
 
+    public Task SendRenewalReminderAsync(string toEmail, string itemName, string message, string? url, CancellationToken cancellationToken)
+    {
+        logger.LogInformation("[EmailService:RenewalReminder] To={ToEmail} Item={Item}", Mask(toEmail), itemName);
+        return Task.CompletedTask;
+    }
+
     /// <summary>"abcdef@gmail.com" → "ab***@gmail.com": enough to tell two apart, not enough to write to.</summary>
     public static string Mask(string email)
     {

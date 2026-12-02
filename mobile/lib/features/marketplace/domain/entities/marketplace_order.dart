@@ -114,6 +114,17 @@ class MarketplaceOrder {
 
   bool get isCancelled => status == 'Cancelled';
 
+  /// When the order last moved: placed, paid, shipped, delivered, closed or cancelled. The
+  /// customer's tab badge counts orders that moved since they last looked.
+  DateTime get lastActivityAt => [
+    createdDate,
+    ?paidAt,
+    ?shippedAt,
+    ?deliveredAt,
+    ?closedAt,
+    ?cancelledAt,
+  ].reduce((a, b) => a.isAfter(b) ? a : b);
+
   bool get isOnline => paymentMethod == 'Online';
 
   /// "Silk saree · Red".
@@ -274,6 +285,12 @@ class MarketplaceB2BRequest {
   final DateTime? respondedAt;
 
   bool get isNew => status == 'Requested';
+
+  /// When the request last moved: asked, or answered by the seller.
+  DateTime get lastActivityAt =>
+      respondedAt != null && respondedAt!.isAfter(createdDate)
+      ? respondedAt!
+      : createdDate;
 
   bool get isAccepted => status == 'Accepted';
 

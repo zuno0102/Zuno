@@ -167,6 +167,221 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                     b.ToTable("admin_profiles", (string)null);
                 });
 
+            modelBuilder.Entity("Zuno.Domain.Entities.BannerImageRules", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<bool>("AllowCrop")
+                        .HasColumnType("boolean")
+                        .HasColumnName("allow_crop");
+
+                    b.Property<string>("AllowedTypes")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("allowed_types");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer")
+                        .HasColumnName("height");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<int>("MaxKb")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_kb");
+
+                    b.Property<int>("MaxLivePerArea")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_live_per_area");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_date");
+
+                    b.Property<bool>("ReviewBeforeShowing")
+                        .HasColumnType("boolean")
+                        .HasColumnName("review_before_showing");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer")
+                        .HasColumnName("width");
+
+                    b.HasKey("Id")
+                        .HasName("pk_banner_image_rules");
+
+                    b.ToTable("banner_image_rules", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_banner_image_rules_kb", "max_kb BETWEEN 20 AND 5000");
+
+                            t.HasCheckConstraint("ck_banner_image_rules_live", "max_live_per_area BETWEEN 1 AND 20");
+
+                            t.HasCheckConstraint("ck_banner_image_rules_size", "width BETWEEN 100 AND 4000 AND height BETWEEN 100 AND 4000");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c7777777-0000-0000-0000-000000000001"),
+                            AllowCrop = true,
+                            AllowedTypes = "jpg,png,webp",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Height = 400,
+                            IsDeleted = false,
+                            MaxKb = 300,
+                            MaxLivePerArea = 5,
+                            ReviewBeforeShowing = true,
+                            Status = (short)1,
+                            Width = 1200
+                        });
+                });
+
+            modelBuilder.Entity("Zuno.Domain.Entities.BannerPlan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AppStoreProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("app_store_product_id");
+
+                    b.Property<short>("Area")
+                        .HasColumnType("smallint")
+                        .HasColumnName("area");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer")
+                        .HasColumnName("days");
+
+                    b.Property<short>("DisplayOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("display_order");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_active");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_date");
+
+                    b.Property<string>("PlayProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("play_product_id");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)")
+                        .HasColumnName("price");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_banner_plans");
+
+                    b.ToTable("banner_plans", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_banner_plans_area", "area BETWEEN 1 AND 3");
+
+                            t.HasCheckConstraint("ck_banner_plans_days", "days BETWEEN 1 AND 365");
+
+                            t.HasCheckConstraint("ck_banner_plans_price", "price >= 0");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("c7777777-0000-0000-0001-000000000011"),
+                            Area = (short)1,
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Days = 7,
+                            DisplayOrder = (short)11,
+                            IsActive = true,
+                            IsDeleted = false,
+                            Price = 199m,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("c7777777-0000-0000-0001-000000000012"),
+                            Area = (short)1,
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Days = 30,
+                            DisplayOrder = (short)12,
+                            IsActive = true,
+                            IsDeleted = false,
+                            Price = 599m,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("c7777777-0000-0000-0001-000000000021"),
+                            Area = (short)2,
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Days = 15,
+                            DisplayOrder = (short)21,
+                            IsActive = true,
+                            IsDeleted = false,
+                            Price = 299m,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("c7777777-0000-0000-0001-000000000031"),
+                            Area = (short)3,
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 12, 2, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Days = 15,
+                            DisplayOrder = (short)31,
+                            IsActive = true,
+                            IsDeleted = false,
+                            Price = 349m,
+                            Status = (short)1
+                        });
+                });
+
             modelBuilder.Entity("Zuno.Domain.Entities.Booking", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1273,9 +1488,13 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("paid_at");
 
+                    b.Property<short>("PaymentChannel")
+                        .HasColumnType("smallint")
+                        .HasColumnName("payment_channel");
+
                     b.Property<string>("PaymentId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("payment_id");
 
                     b.Property<string>("PendingOrderId")
@@ -1396,6 +1615,79 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         .HasFilter("is_deleted = false");
 
                     b.ToTable("business_workers", (string)null);
+                });
+
+            modelBuilder.Entity("Zuno.Domain.Entities.ContentReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<short>("Area")
+                        .HasColumnType("smallint")
+                        .HasColumnName("area");
+
+                    b.Property<Guid>("ContentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("content_id");
+
+                    b.Property<short>("ContentType")
+                        .HasColumnType("smallint")
+                        .HasColumnName("content_type");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("details");
+
+                    b.Property<short>("Reason")
+                        .HasColumnType("smallint")
+                        .HasColumnName("reason");
+
+                    b.Property<Guid?>("ReportedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reported_user_id");
+
+                    b.Property<Guid>("ReporterUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reporter_user_id");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("resolution_note");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_user_id");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.HasKey("Id")
+                        .HasName("pk_content_reports");
+
+                    b.HasIndex("ReporterUserId", "CreatedAt")
+                        .HasDatabaseName("ix_content_reports_reporter_created");
+
+                    b.HasIndex("Status", "CreatedAt")
+                        .HasDatabaseName("ix_content_reports_status_created");
+
+                    b.HasIndex("ReporterUserId", "Area", "ContentType", "ContentId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_content_reports_reporter_content");
+
+                    b.ToTable("content_reports", (string)null);
                 });
 
             modelBuilder.Entity("Zuno.Domain.Entities.CustomerProfile", b =>
@@ -2397,6 +2689,18 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Label = "B2B request answered",
                             SortOrder = 40,
+                            Status = (short)1
+                        },
+                        new
+                        {
+                            Id = new Guid("cc98970e-94e1-dedb-fc8e-aa265c3c6914"),
+                            Code = "RenewalDue",
+                            CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 28, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
+                            Group = "NotificationKind",
+                            IconName = "event_repeat_outlined",
+                            IsDeleted = false,
+                            Label = "Renewal due",
+                            SortOrder = 41,
                             Status = (short)1
                         },
                         new
@@ -12899,6 +13203,92 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                     b.ToTable("refresh_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Zuno.Domain.Entities.RenewalItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Cost")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("cost");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_archived");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("LastReminderKey")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("last_reminder_key");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_date");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<DateOnly>("RenewsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("renews_on");
+
+                    b.Property<short>("Repeat")
+                        .HasColumnType("smallint")
+                        .HasColumnName("repeat");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("url");
+
+                    b.HasKey("Id")
+                        .HasName("pk_renewal_items");
+
+                    b.HasIndex("IsArchived", "RenewsOn")
+                        .HasDatabaseName("ix_renewal_items_archived_renews_on");
+
+                    b.ToTable("renewal_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_renewal_items_repeat", "repeat BETWEEN 1 AND 3");
+                        });
+                });
+
             modelBuilder.Entity("Zuno.Domain.Entities.Role", b =>
                 {
                     b.Property<Guid>("Id")
@@ -14166,12 +14556,110 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zuno.Domain.Entities.StorePurchase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<short>("Channel")
+                        .HasColumnType("smallint")
+                        .HasColumnName("channel");
+
+                    b.Property<Guid?>("CreatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by");
+
+                    b.Property<DateTimeOffset>("CreatedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_date");
+
+                    b.Property<int>("Days")
+                        .HasColumnType("integer")
+                        .HasColumnName("days");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<short>("Kind")
+                        .HasColumnType("smallint")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("modified_by");
+
+                    b.Property<DateTimeOffset?>("ModifiedDate")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("modified_date");
+
+                    b.Property<Guid>("OwnerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("owner_user_id");
+
+                    b.Property<string>("ProductId")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("product_id");
+
+                    b.Property<string>("PurchaseToken")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("purchase_token");
+
+                    b.Property<DateTimeOffset>("PurchasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("purchased_at");
+
+                    b.Property<DateTimeOffset?>("RefundedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("refunded_at");
+
+                    b.Property<short>("Status")
+                        .HasColumnType("smallint")
+                        .HasColumnName("status");
+
+                    b.Property<string>("StoreTransactionId")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("store_transaction_id");
+
+                    b.Property<Guid>("TargetId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("target_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_store_purchases");
+
+                    b.HasIndex("OwnerUserId")
+                        .HasDatabaseName("ix_store_purchases_owner");
+
+                    b.HasIndex("PurchaseToken")
+                        .HasDatabaseName("ix_store_purchases_purchase_token")
+                        .HasFilter("purchase_token IS NOT NULL");
+
+                    b.HasIndex("Channel", "StoreTransactionId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_store_purchases_channel_transaction");
+
+                    b.ToTable("store_purchases", (string)null);
+                });
+
             modelBuilder.Entity("Zuno.Domain.Entities.SubscriptionPlan", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<string>("AppStoreProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("app_store_product_id");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -14186,6 +14674,11 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
+
+                    b.Property<string>("DisplayAppPrice")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("display_app_price");
 
                     b.Property<int?>("DurationDays")
                         .HasColumnType("integer")
@@ -14236,6 +14729,11 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                     b.Property<short>("Period")
                         .HasColumnType("smallint")
                         .HasColumnName("period");
+
+                    b.Property<string>("PlayProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("play_product_id");
 
                     b.Property<decimal>("Price")
                         .HasPrecision(10, 2)
@@ -14293,6 +14791,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000002"),
+                            AppStoreProductId = "zuno.plan.service_monthly",
                             Code = "service-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14304,6 +14803,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Service",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.service_monthly",
                             Price = 199m,
                             SortOrder = (short)2,
                             Status = (short)1
@@ -14311,6 +14811,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000003"),
+                            AppStoreProductId = "zuno.plan.service_annual",
                             Code = "service-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14322,6 +14823,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Service",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.service_annual",
                             Price = 1999m,
                             SortOrder = (short)3,
                             Status = (short)1
@@ -14329,6 +14831,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000004"),
+                            AppStoreProductId = "zuno.plan.rent_monthly",
                             Code = "rent-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14340,6 +14843,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Rent",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.rent_monthly",
                             Price = 199m,
                             SortOrder = (short)4,
                             Status = (short)1
@@ -14347,6 +14851,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000005"),
+                            AppStoreProductId = "zuno.plan.rent_annual",
                             Code = "rent-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14358,6 +14863,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Rent",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.rent_annual",
                             Price = 1999m,
                             SortOrder = (short)5,
                             Status = (short)1
@@ -14365,6 +14871,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000006"),
+                            AppStoreProductId = "zuno.plan.marketplace_monthly",
                             Code = "marketplace-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14376,6 +14883,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Marketplace",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.marketplace_monthly",
                             Price = 399m,
                             SortOrder = (short)6,
                             Status = (short)1
@@ -14383,6 +14891,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000007"),
+                            AppStoreProductId = "zuno.plan.marketplace_annual",
                             Code = "marketplace-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14394,6 +14903,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Marketplace",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.marketplace_annual",
                             Price = 3999m,
                             SortOrder = (short)7,
                             Status = (short)1
@@ -14401,6 +14911,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000008"),
+                            AppStoreProductId = "zuno.plan.service_rent_monthly",
                             Code = "service-rent-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14412,6 +14923,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Service + Rent",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.service_rent_monthly",
                             Price = 349m,
                             SortOrder = (short)8,
                             Status = (short)1
@@ -14419,6 +14931,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000009"),
+                            AppStoreProductId = "zuno.plan.service_rent_annual",
                             Code = "service-rent-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14430,6 +14943,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Service + Rent",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.service_rent_annual",
                             Price = 3499m,
                             SortOrder = (short)9,
                             Status = (short)1
@@ -14437,6 +14951,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000010"),
+                            AppStoreProductId = "zuno.plan.service_marketplace_monthly",
                             Code = "service-marketplace-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14448,6 +14963,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Service + Marketplace",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.service_marketplace_monthly",
                             Price = 499m,
                             SortOrder = (short)10,
                             Status = (short)1
@@ -14455,6 +14971,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000011"),
+                            AppStoreProductId = "zuno.plan.service_marketplace_annual",
                             Code = "service-marketplace-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14466,6 +14983,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Service + Marketplace",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.service_marketplace_annual",
                             Price = 4999m,
                             SortOrder = (short)11,
                             Status = (short)1
@@ -14473,6 +14991,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000012"),
+                            AppStoreProductId = "zuno.plan.rent_marketplace_monthly",
                             Code = "rent-marketplace-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14484,6 +15003,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Rent + Marketplace",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.rent_marketplace_monthly",
                             Price = 549m,
                             SortOrder = (short)12,
                             Status = (short)1
@@ -14491,6 +15011,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000013"),
+                            AppStoreProductId = "zuno.plan.rent_marketplace_annual",
                             Code = "rent-marketplace-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14502,6 +15023,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "Rent + Marketplace",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.rent_marketplace_annual",
                             Price = 5499m,
                             SortOrder = (short)13,
                             Status = (short)1
@@ -14509,6 +15031,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000014"),
+                            AppStoreProductId = "zuno.plan.all3_monthly",
                             Code = "all3-monthly",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 30,
@@ -14520,6 +15043,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "All 3",
                             Period = (short)1,
+                            PlayProductId = "zuno.plan.all3_monthly",
                             Price = 699m,
                             SortOrder = (short)14,
                             Status = (short)1
@@ -14527,6 +15051,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = new Guid("c6666666-0000-0000-0000-000000000015"),
+                            AppStoreProductId = "zuno.plan.all3_annual",
                             Code = "all3-annual",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 11, 21, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             DurationDays = 365,
@@ -14538,6 +15063,7 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                             IsDeleted = false,
                             Name = "All 3",
                             Period = (short)2,
+                            PlayProductId = "zuno.plan.all3_annual",
                             Price = 6999m,
                             SortOrder = (short)15,
                             Status = (short)1
@@ -15059,6 +15585,38 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Zuno.Domain.Entities.UserBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("BlockedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocked_user_id");
+
+                    b.Property<Guid>("BlockerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("blocker_user_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_blocks");
+
+                    b.HasIndex("BlockedUserId")
+                        .HasDatabaseName("ix_user_blocks_blocked");
+
+                    b.HasIndex("BlockerUserId", "BlockedUserId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_user_blocks_blocker_blocked");
+
+                    b.ToTable("user_blocks", (string)null);
+                });
+
             modelBuilder.Entity("Zuno.Domain.Entities.Vacancy", b =>
                 {
                     b.Property<Guid>("Id")
@@ -15112,9 +15670,13 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<short>("LastPaymentChannel")
+                        .HasColumnType("smallint")
+                        .HasColumnName("last_payment_channel");
+
                     b.Property<string>("LastPaymentId")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
                         .HasColumnName("last_payment_id");
 
                     b.Property<decimal?>("Latitude")
@@ -15412,6 +15974,11 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("amount");
 
+                    b.Property<string>("AppStoreProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("app_store_product_id");
+
                     b.Property<Guid?>("CreatedBy")
                         .HasColumnType("uuid")
                         .HasColumnName("created_by");
@@ -15419,6 +15986,11 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedDate")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_date");
+
+                    b.Property<string>("DisplayAppPrice")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("display_app_price");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
@@ -15446,6 +16018,11 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(60)")
                         .HasColumnName("name");
 
+                    b.Property<string>("PlayProductId")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("play_product_id");
+
                     b.Property<short>("SortOrder")
                         .HasColumnType("smallint")
                         .HasColumnName("sort_order");
@@ -15469,11 +16046,13 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("c5555555-0000-0000-0000-000000000001"),
                             Amount = 99m,
+                            AppStoreProductId = "zuno.hiring.30d",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 27, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             IsActive = true,
                             IsDeleted = false,
                             ListingDays = 30,
                             Name = "1 month",
+                            PlayProductId = "zuno.hiring.30d",
                             SortOrder = (short)1,
                             Status = (short)1
                         },
@@ -15481,11 +16060,13 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("c5555555-0000-0000-0000-000000000002"),
                             Amount = 149m,
+                            AppStoreProductId = "zuno.hiring.60d",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 27, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             IsActive = true,
                             IsDeleted = false,
                             ListingDays = 60,
                             Name = "2 months",
+                            PlayProductId = "zuno.hiring.60d",
                             SortOrder = (short)2,
                             Status = (short)1
                         },
@@ -15493,11 +16074,13 @@ namespace Zuno.Infrastructure.Persistence.Migrations
                         {
                             Id = new Guid("c5555555-0000-0000-0000-000000000003"),
                             Amount = 249m,
+                            AppStoreProductId = "zuno.hiring.180d",
                             CreatedDate = new DateTimeOffset(new DateTime(2026, 10, 27, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0)),
                             IsActive = true,
                             IsDeleted = false,
                             ListingDays = 180,
                             Name = "6 months",
+                            PlayProductId = "zuno.hiring.180d",
                             SortOrder = (short)3,
                             Status = (short)1
                         });

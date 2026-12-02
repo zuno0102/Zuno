@@ -80,9 +80,7 @@ public class ChangeRentalOrderStatusCommandHandler(
     {
         await dbContext.EnsureOrderAccessAsync(orderId, userId, audience, cancellationToken);
 
-        var order = await dbContext.RentalOrders
-            .Include(o => o.RentalItem)
-            .FirstAsync(o => o.Id == orderId, cancellationToken);
+        var order = await dbContext.OrderWithItemAsync(orderId, cancellationToken);
 
         // Only a step the transition table offers from where the order is now, to this side.
         var step = await dbContext.RentalOrderTransitions

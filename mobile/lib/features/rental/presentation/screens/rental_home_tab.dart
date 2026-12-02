@@ -19,6 +19,7 @@ import 'package:zuno/shared/widgets/category_grid.dart';
 import 'package:zuno/shared/widgets/empty_state.dart';
 import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/section_header.dart';
+import 'package:zuno/features/moderation/presentation/providers/moderation_providers.dart';
 
 /// The customer's Rent home, built like the Service home: who and where, search, featured items,
 /// categories, then sections of rent items — a sideways strip, a grid, a strip, a grid — in a shuffle
@@ -393,7 +394,20 @@ class _RentalHomeTabState extends ConsumerState<RentalHomeTab> {
   ];
 
   /// Two across, always — as on the Service home, so a page reads the same on every phone.
-  Widget _grid(List<RentalCard> cards, {Key? key}) => SliverPadding(
+  /// Without the items of people this customer blocked.
+  List<RentalCard> _shown(List<RentalCard> cards) {
+    final blocked = ref.watch(blockedUserIdsProvider);
+    if (blocked.isEmpty) return cards;
+    return [
+      for (final c in cards)
+        if (!blocked.contains(c.ownerUserId)) c,
+    ];
+  }
+
+  Widget _grid(List<RentalCard> all, {Key? key}) =>
+      _gridOf(_shown(all), key: key);
+
+  Widget _gridOf(List<RentalCard> cards, {Key? key}) => SliverPadding(
     key: key,
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
     sliver: SliverGrid.builder(

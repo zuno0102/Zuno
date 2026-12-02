@@ -127,6 +127,10 @@ public static class DependencyInjection
         services.AddSingleton<IAreaNotifier>(sp => sp.GetRequiredService<QueuedAreaNotifier>());
         services.AddHostedService<AreaNotificationSender>();
 
+        // Blocks live in the Service API; a message here asks it first, briefly.
+        services.AddHttpClient(ServiceMessageBlocks.ClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
+        services.AddScoped<IMessageBlocks, ServiceMessageBlocks>();
+
         // Read when the context is first built, not here, so a test host's own connection string is
         // the one used.
         services.AddDbContext<RentDbContext>((serviceProvider, options) =>

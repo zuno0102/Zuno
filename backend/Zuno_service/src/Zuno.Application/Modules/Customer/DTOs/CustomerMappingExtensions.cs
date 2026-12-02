@@ -14,6 +14,7 @@ public static class CustomerMappingExtensions
         {
             Id = profile.Id,
             BusinessName = profile.BusinessName,
+            UserId = profile.UserId,
             Description = profile.Description,
             LogoUrl = profile.LogoUrl,
             City = profile.BusinessAddress?.City,
@@ -49,6 +50,7 @@ public static class CustomerMappingExtensions
         {
             Id = profile.Id,
             BusinessName = profile.BusinessName,
+            UserId = profile.UserId,
             Description = profile.Description,
             LogoUrl = profile.LogoUrl,
             AddressLine1 = profile.BusinessAddress?.Line1,

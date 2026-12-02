@@ -15,6 +15,7 @@ class WorkMessageModel {
     required this.body,
     required this.sentAt,
     this.readAt,
+    this.senderUserId,
   });
 
   factory WorkMessageModel.fromJson(Map<String, dynamic> json) =>
@@ -25,6 +26,7 @@ class WorkMessageModel {
   final String senderRole;
   final bool isMine;
   final String senderName;
+  final String? senderUserId;
   final String body;
   final DateTime sentAt;
   final DateTime? readAt;
@@ -38,6 +40,7 @@ class WorkMessageModel {
     senderRole: senderRole,
     isMine: isMine,
     senderName: senderName,
+    senderUserId: senderUserId,
     body: body,
     sentAt: sentAt,
     readAt: readAt,

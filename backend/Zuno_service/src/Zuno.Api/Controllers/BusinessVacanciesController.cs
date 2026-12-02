@@ -87,6 +87,18 @@ public class BusinessVacanciesController(ISender mediator) : ControllerBase
         return Ok(await mediator.Send(command, cancellationToken));
     }
 
+    /// <summary>A listing fee bought in the Android app (Google Play) or the iPhone app (App Store).</summary>
+    [HttpPost("{id:guid}/payment/store")]
+    public async Task<IActionResult> StorePayment(
+        Guid id, [FromBody] StoreFeeRequest request, CancellationToken cancellationToken) =>
+        Ok(await mediator.Send(
+            new Zuno.Application.Modules.BusinessPlans.ConfirmStoreHiringFeeCommand(
+                id, request.FeePlanId, request.Channel, request.ProductId, request.Token),
+            cancellationToken));
+
+    /// <summary><see cref="Token"/>: Google's purchase token, or Apple's signed transaction.</summary>
+    public record StoreFeeRequest(Guid FeePlanId, Zuno.Domain.Enums.PaymentChannel Channel, string ProductId, string Token);
+
     [HttpGet("{id:guid}/applications")]
     public async Task<IActionResult> GetApplications(
         Guid id,

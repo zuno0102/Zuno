@@ -14,6 +14,7 @@ class BookingMessageModel {
     required this.body,
     required this.sentAt,
     this.readAt,
+    this.senderUserId,
   });
 
   factory BookingMessageModel.fromJson(Map<String, dynamic> json) =>
@@ -24,6 +25,7 @@ class BookingMessageModel {
   final String senderRole;
   final bool isMine;
   final String senderName;
+  final String? senderUserId;
   final String body;
   final DateTime sentAt;
   final DateTime? readAt;
@@ -34,6 +36,7 @@ class BookingMessageModel {
     senderRole: senderRole,
     isMine: isMine,
     senderName: senderName,
+    senderUserId: senderUserId,
     body: body,
     sentAt: sentAt,
     readAt: readAt,

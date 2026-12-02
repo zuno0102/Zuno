@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using Zuno.Rent.Application.Common;
 using Zuno.Rent.Domain.Entities;
 using Zuno.Rent.Domain.Enums;
+using Zuno.Rent.Domain.Exceptions;
 
 namespace Zuno.Rent.Application.Orders;
 
@@ -39,6 +40,9 @@ public class RentalOrderMessageDto
     public bool IsMine { get; set; }
 
     public string SenderName { get; set; } = string.Empty;
+
+    /// <summary>Who wrote it: what a report or a block names.</summary>
+    public Guid SenderUserId { get; set; }
 
     public string Body { get; set; } = string.Empty;
 
@@ -120,7 +124,8 @@ public class RentalOrderMessageHandlers(
     IRentDbContext dbContext,
     TimeProvider clock,
     IOptions<RentSettings> settings,
-    IAreaNotifier notifier) :
+    IAreaNotifier notifier,
+    IMessageBlocks blocks) :
     IRequestHandler<GetRentalOrderMessagesQuery, List<RentalOrderMessageDto>>,
     IRequestHandler<SendRentalOrderMessageCommand, RentalOrderMessageDto>,
     IRequestHandler<GetRentalOrderThreadsQuery, List<RentalOrderThreadDto>>,
@@ -190,6 +195,18 @@ public class RentalOrderMessageHandlers(
         var userId = currentUser.OwnerId();
         await dbContext.EnsureOrderAccessAsync(orderId, userId, audience, cancellationToken);
 
+        // Either side blocked the other: nothing more is said in this thread. An offline order's
+        // customer has no account, so there is nobody to have blocked.
+        var parties = await dbContext.RentalOrders.AsNoTracking()
+            .Where(o => o.Id == orderId)
+            .Select(o => new { o.OwnerUserId, o.CustomerUserId })
+            .FirstAsync(cancellationToken);
+        var otherUserId = audience == RentalAudience.Business ? parties.CustomerUserId : parties.OwnerUserId;
+        if (otherUserId is { } other && await blocks.BlockedEitherWayAsync(userId, other, cancellationToken))
+        {
+            throw new DomainException("You can't send messages in this conversation.");
+        }
+
         // Sender and role come from the signed-in side, never from the request.
         var message = new RentalOrderMessage
         {
@@ -202,10 +219,7 @@ public class RentalOrderMessageHandlers(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         // The other side's phone shows it, so a question about a booking is not left waiting.
-        var order = await dbContext.RentalOrders
-            .AsNoTracking()
-            .Include(o => o.RentalItem)
-            .FirstAsync(o => o.Id == orderId, cancellationToken);
+        var order = await dbContext.OrderWithItemAsync(orderId, cancellationToken, track: false);
         if (RentNotices.Message(order, order.RentalItem.Name, audience == RentalAudience.Business, message.Body) is { } notice)
         {
             notifier.Notify(notice);
@@ -232,7 +246,7 @@ public class RentalOrderMessageHandlers(
                     .Where(b => b.OwnerUserId == o.OwnerUserId)
                     .Select(b => b.Name)
                     .FirstOrDefault(),
-                ItemName = o.RentalItem.Name,
+                o.RentalItemId,
                 o.Quantity,
                 Last = messages
                     .Where(m => m.RentalOrderId == o.Id)
@@ -245,12 +259,15 @@ public class RentalOrderMessageHandlers(
             .Take(settings.Value.MaxPageSize)
             .ToListAsync(cancellationToken);
 
+        // Read on their own: an item the business removed still names its conversations.
+        var itemNames = await dbContext.ItemNamesAsync(threads.Select(t => t.RentalItemId), cancellationToken);
+
         return threads.Select(t => new RentalOrderThreadDto
         {
             RentalOrderId = t.Id,
             CustomerName = t.CustomerName,
             BusinessName = t.BusinessName,
-            ItemName = t.ItemName,
+            ItemName = itemNames.GetValueOrDefault(t.RentalItemId, string.Empty),
             Quantity = t.Quantity,
             LastMessage = t.Last.Body,
             LastMessageAt = t.Last.CreatedDate,
@@ -289,6 +306,7 @@ public class RentalOrderMessageHandlers(
             SenderName = mine
                 ? "You"
                 : message.SenderRole == RentalMessageSenderRole.Customer ? names.Customer : names.Business,
+            SenderUserId = message.SenderUserId,
             Body = message.Body,
             SentAt = message.CreatedDate,
             ReadAt = message.ReadAt,

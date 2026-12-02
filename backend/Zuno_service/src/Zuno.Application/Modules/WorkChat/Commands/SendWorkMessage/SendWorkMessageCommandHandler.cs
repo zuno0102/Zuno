@@ -1,5 +1,6 @@
 using MediatR;
 using Zuno.Application.Common.Interfaces;
+using Zuno.Application.Modules.Moderation;
 using Zuno.Application.Modules.WorkChat.Common;
 using Zuno.Application.Modules.WorkChat.DTOs;
 using Zuno.Application.Modules.WorkChat.Events;
@@ -27,6 +28,9 @@ public class SendWorkMessageCommandHandler(
             userId,
             request.CounterpartId,
             cancellationToken);
+
+        // Either side blocked the other: nothing more is said in this thread.
+        await MessageBlocks.EnsureCanMessageAsync(dbContext, sender.UserId, sender.CounterpartUserId, cancellationToken);
 
         var message = new WorkMessage
         {
@@ -56,6 +60,7 @@ public class SendWorkMessageCommandHandler(
             SenderRole = message.SenderRole.ToString(),
             IsMine = true,
             SenderName = sender.DisplayName,
+            SenderUserId = message.SenderUserId,
             Body = message.Body,
             SentAt = message.CreatedDate,
             ReadAt = null,

@@ -38,7 +38,7 @@ final class BusinessVacanciesNotifierProvider
 }
 
 String _$businessVacanciesNotifierHash() =>
-    r'def7e6256f68b4d9b7c777423e694887ce1070be';
+    r'9f9a6b791cca67500240d0b2dfaa52e1091fac95';
 
 /// The business's own full-time vacancies, in every state.
 

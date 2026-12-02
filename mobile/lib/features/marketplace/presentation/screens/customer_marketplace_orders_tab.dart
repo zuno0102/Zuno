@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zuno/features/marketplace/domain/entities/marketplace_order.dart';
 import 'package:zuno/features/marketplace/presentation/providers/marketplace_customer_providers.dart';
+import 'package:zuno/features/marketplace/presentation/providers/marketplace_seen_providers.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_b2b_request_card.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_order_card.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_order_sheet.dart';
@@ -13,37 +14,123 @@ import 'package:zuno/shared/widgets/filter_chip_bar.dart';
 /// The customer's Marketplace orders: **Products** (what they bought, a chip per status they have)
 /// and **B2B requests** (lots they asked for and the sellers' answers). Status names and colours
 /// come from the server's tables, worded for the customer.
-class CustomerMarketplaceOrdersTab extends ConsumerWidget {
+class CustomerMarketplaceOrdersTab extends StatelessWidget {
   const CustomerMarketplaceOrdersTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) =>
+      const DefaultTabController(length: 2, child: _OrdersTabs());
+}
+
+/// The two tabs, each counting only what is new since the customer last opened it.
+///
+/// The count shown is taken against the mark as it stood when this screen opened, so the new ones
+/// stay marked for this visit even though looking at them moves the mark at once; the next visit
+/// shows none.
+class _OrdersTabs extends ConsumerStatefulWidget {
+  const _OrdersTabs();
+
+  @override
+  ConsumerState<_OrdersTabs> createState() => _OrdersTabsState();
+}
+
+class _OrdersTabsState extends ConsumerState<_OrdersTabs> {
+  TabController? _tabs;
+
+  /// The marks as they were when this screen opened; null until they are read.
+  Map<MarketplaceSeenList, DateTime>? _since;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tabs = DefaultTabController.of(context);
+    if (tabs != _tabs) {
+      _tabs?.removeListener(_markOpenTab);
+      _tabs = tabs..addListener(_markOpenTab);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs?.removeListener(_markOpenTab);
+    super.dispose();
+  }
+
+  /// The tab on screen has been seen, up to the newest thing loaded in it.
+  void _markOpenTab() {
+    final tabs = _tabs;
+    if (!mounted || tabs == null || tabs.indexIsChanging) return;
+    final (list, times) = tabs.index == 0
+        ? (
+            MarketplaceSeenList.products,
+            ref
+                .read(myMarketplaceOrdersProvider())
+                .value
+                ?.items
+                .map((o) => o.lastActivityAt),
+          )
+        : (
+            MarketplaceSeenList.b2bRequests,
+            ref
+                .read(myMarketplaceRequestsProvider)
+                .value
+                ?.items
+                .map((r) => r.lastActivityAt),
+          );
+    if (times == null || times.isEmpty) return;
+    ref
+        .read(marketplaceSeenProvider.notifier)
+        .markSeen(list, times.reduce((a, b) => a.isAfter(b) ? a : b));
+  }
+
+  /// How many of [times] are newer than [list]'s mark; everything when there is no mark yet.
+  int _newCount(
+    MarketplaceSeenList list,
+    Iterable<DateTime>? times,
+    int total,
+  ) {
+    final since = _since;
+    if (since == null || times == null) return 0;
+    final mark = since[list];
+    return mark == null ? total : times.where((t) => t.isAfter(mark)).length;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final orders = ref.watch(myMarketplaceOrdersProvider()).value;
     final requests = ref.watch(myMarketplaceRequestsProvider).value;
+    _since ??= ref.watch(marketplaceSeenProvider).value;
+    // Whatever just loaded in the open tab is on screen now.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markOpenTab());
 
-    return DefaultTabController(
-      length: 2,
-      child: Column(
-        children: [
-          ListTabBar(
-            labels: [
-              CountedTabLabel(
-                key: const ValueKey('my-marketplace-tab-products'),
-                label: 'Products',
-                count: orders?.allCount ?? 0,
+    return Column(
+      children: [
+        ListTabBar(
+          labels: [
+            CountedTabLabel(
+              key: const ValueKey('my-marketplace-tab-products'),
+              label: 'Products',
+              count: _newCount(
+                MarketplaceSeenList.products,
+                orders?.items.map((o) => o.lastActivityAt),
+                orders?.allCount ?? 0,
               ),
-              CountedTabLabel(
-                key: const ValueKey('my-marketplace-tab-b2b'),
-                label: 'B2B requests',
-                count: requests?.totalCount ?? 0,
+            ),
+            CountedTabLabel(
+              key: const ValueKey('my-marketplace-tab-b2b'),
+              label: 'B2B requests',
+              count: _newCount(
+                MarketplaceSeenList.b2bRequests,
+                requests?.items.map((r) => r.lastActivityAt),
+                requests?.totalCount ?? 0,
               ),
-            ],
-          ),
-          const Expanded(
-            child: TabBarView(children: [_MyOrders(), _MyRequests()]),
-          ),
-        ],
-      ),
+            ),
+          ],
+        ),
+        const Expanded(
+          child: TabBarView(children: [_MyOrders(), _MyRequests()]),
+        ),
+      ],
     );
   }
 }

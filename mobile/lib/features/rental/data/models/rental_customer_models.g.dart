@@ -15,6 +15,7 @@ RentalCardModel _$RentalCardModelFromJson(Map<String, dynamic> json) =>
       price: (json['price'] as num).toDouble(),
       unitSuffix: json['unitSuffix'] as String? ?? '',
       businessName: json['businessName'] as String? ?? '',
+      ownerUserId: json['ownerUserId'] as String?,
       imageUrl: json['imageUrl'] as String?,
       districtName: json['districtName'] as String?,
       ratingAverage: (json['ratingAverage'] as num?)?.toDouble(),

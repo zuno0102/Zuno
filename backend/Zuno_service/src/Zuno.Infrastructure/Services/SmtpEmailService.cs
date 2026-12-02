@@ -69,6 +69,9 @@ public class SmtpEmailService(
     public Task SendBookingCompletedEmailAsync(string toEmail, string businessName, CancellationToken cancellationToken) =>
         SendAsync(EmailTemplates.BookingCompleted(toEmail, businessName), cancellationToken);
 
+    public Task SendRenewalReminderAsync(string toEmail, string itemName, string message, string? url, CancellationToken cancellationToken) =>
+        SendAsync(EmailTemplates.RenewalReminder(toEmail, itemName, message, url), cancellationToken);
+
     private async Task SendAsync(OutgoingEmail email, CancellationToken cancellationToken)
     {
         try
@@ -123,6 +126,13 @@ public static class EmailTemplates
         $"Your booking with {businessName} is complete",
         "Your booking is complete",
         $"{businessName} marked your booking as done. Open the Zuno app to rate the service.");
+
+    public static OutgoingEmail RenewalReminder(string to, string itemName, string message, string? url) => Build(
+        to,
+        $"Renewal due: {itemName}",
+        "A renewal is coming up",
+        message + " After you renew it, mark it Renewed on the admin page so the next date is set.",
+        url is null ? null : ("Renew it", url));
 
     private static OutgoingEmail Build(
         string to, string subject, string heading, string body, (string Label, string Url)? action = null, string? footnote = null)

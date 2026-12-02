@@ -9,6 +9,8 @@ import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/fact_row.dart';
 import 'package:zuno/shared/widgets/photo_gallery.dart';
 import 'package:zuno/shared/widgets/rating_line.dart';
+import 'package:zuno/features/moderation/domain/moderation.dart';
+import 'package:zuno/features/moderation/presentation/widgets/report_menu_button.dart';
 
 /// A rent item as a customer opens it: the photos, the rate, what it is, where it is offered, who
 /// rents it out — and **Book** at the bottom, always in reach.
@@ -28,7 +30,24 @@ class RentalItemScreen extends ConsumerWidget {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: Text(card?.name ?? 'Rent item')),
+      appBar: AppBar(
+        title: Text(card?.name ?? 'Rent item'),
+        actions: [
+          if (card != null)
+            // Report the item, or block its owner (which also closes it).
+            ReportMenuButton(
+              target: ReportTarget(
+                area: ReportArea.rent,
+                contentType: ReportContentType.rentItem,
+                contentId: card.id,
+                reportedUserId: card.ownerUserId,
+                label: 'this rent item',
+              ),
+              blockName: card.businessName.isEmpty ? null : card.businessName,
+              onBlocked: () => Navigator.of(context).maybePop(),
+            ),
+        ],
+      ),
       bottomNavigationBar: detail == null
           ? null
           : SafeArea(

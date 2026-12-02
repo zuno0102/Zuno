@@ -19,7 +19,7 @@ public class RentalOrderManagementTests : IDisposable
 
     private RentalOrderQueryHandlers Queries => new(_rent.User, _rent.Db, _rent.Settings);
 
-    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings, _rent.Notifier);
+    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings, _rent.Notifier, _rent.Blocks);
 
     private async Task<Guid> ChairsAsync(int quantity = 1000) =>
         (await _rent.SaveHandlers.Handle(
@@ -214,5 +214,30 @@ public class RentalOrderManagementTests : IDisposable
             .ValidateAsync(new ChangeRentalOrderStatusCommand { Id = Guid.NewGuid(), ToStatus = to });
 
         result.IsValid.Should().Be(valid);
+    }
+
+    [Fact]
+    public async Task Orders_of_a_removed_item_stay_listed_and_workable()
+    {
+        // The item went from the Rent list, but its orders are still the business's: the list
+        // dropped them while the counts kept them ("All 15" over an empty list), and opening,
+        // messaging or moving one failed.
+        var chairs = await ChairsAsync();
+        var order = await OrderAsync(chairs, 10, RentalOrderStatus.Booked);
+        await CustomerWritesAsync(order, "Is 8 am fine?");
+        await new DeleteRentalItemCommandHandler(_rent.User, _rent.Db)
+            .Handle(new DeleteRentalItemCommand { Id = chairs }, default);
+        _rent.Db.ChangeTracker.Clear();
+
+        var page = await Queries.Handle(new GetMyRentalOrdersQuery(), default);
+        page.TotalCount.Should().Be(1);
+        page.Items.Should().ContainSingle().Which.ItemName.Should().Be("Plastic chair");
+        (await Queries.Handle(new GetRentalOrderCountsQuery(), default))
+            .Single(c => c.Status == "Booked").Count.Should().Be(1);
+        (await Queries.Handle(new GetRentalOrderQuery { Id = order }, default)).ItemName.Should().Be("Plastic chair");
+        (await Messages.Handle(new GetRentalOrderThreadsQuery(), default)).Single().ItemName.Should().Be("Plastic chair");
+
+        await Messages.Handle(new SendRentalOrderMessageCommand { RentalOrderId = order, Body = "Yes" }, default);
+        (await MoveAsync(order, "Cancelled")).Status.Should().Be("Cancelled");
     }
 }

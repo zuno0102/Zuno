@@ -54,6 +54,13 @@ class ApiConstants {
 
   /// The signed-in account's mobile, and confirming it with a code.
   static const String myPhonePath = '$currentUserPath/phone';
+
+  /// Reporting content in any area, and the reasons to pick from.
+  static const String reportsPath = '/api/$apiVersion/reports';
+  static const String reportReasonsPath = '$reportsPath/reasons';
+
+  /// The people the signed-in user blocked; `/{userId}` to block (POST) or unblock (DELETE).
+  static const String blocksPath = '/api/$apiVersion/blocks';
   static const String myPhoneSendCodePath = '$myPhonePath/send-code';
   static const String myPhoneVerifyPath = '$myPhonePath/verify';
 
@@ -91,6 +98,10 @@ class ApiConstants {
   static const String businessPlanPurchasePath = '$businessPlanPath/purchase';
   static String businessPlanConfirmPath(String subscriptionId) =>
       '$businessPlanPurchasePath/$subscriptionId/confirm';
+
+  /// A plan bought in the Android or iPhone app: the store's receipt.
+  static const String businessPlanStorePurchasePath =
+      '$businessPlanPurchasePath/store';
 
   /// The business's profile picture: POST to set it, DELETE to remove it.
   static const String businessProfileLogoPath = '$businessProfilePath/logo';
@@ -355,6 +366,10 @@ class ApiConstants {
       '${businessVacancyPath(id)}/payment';
   static String confirmVacancyPaymentPath(String id) =>
       '${vacancyPaymentPath(id)}/confirm';
+
+  /// A listing fee bought in the Android or iPhone app: the store's receipt.
+  static String storeVacancyPaymentPath(String id) =>
+      '${vacancyPaymentPath(id)}/store';
   static String vacancyApplicationsPath(String id) =>
       '${businessVacancyPath(id)}/applications';
   static const String allVacancyApplicationsPath =

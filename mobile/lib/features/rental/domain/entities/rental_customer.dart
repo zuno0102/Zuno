@@ -16,6 +16,7 @@ class RentalCard {
     required this.price,
     required this.unitSuffix,
     required this.businessName,
+    this.ownerUserId,
     this.imageUrl,
     this.districtName,
     this.rating = const StarRating(),
@@ -30,6 +31,9 @@ class RentalCard {
   /// "/day", from the server's rate-type table.
   final String unitSuffix;
   final String businessName;
+
+  /// The owner's account: what a report names, and how a customer's blocks hide their items.
+  final String? ownerUserId;
   final String? imageUrl;
   final String? districtName;
 

@@ -42,7 +42,9 @@ public class BusinessPlanHandlers(
     IPayoutProvider paymentProvider,
     IOptions<RazorpaySettings> razorpaySettings,
     BusinessPlanRules rules,
-    PlanReconciler reconciler) :
+    PlanReconciler reconciler,
+    IGooglePlayReceipts googlePlay,
+    IAppStoreReceipts appStore) :
     IRequestHandler<GetMyBusinessPlanQuery, BusinessPlanDto>,
     IRequestHandler<StartPlanPurchaseCommand, PlanPaymentDto>,
     IRequestHandler<ConfirmPlanPurchaseCommand, BusinessPlanDto>,
@@ -224,8 +226,13 @@ public class BusinessPlanHandlers(
                 IncludesService = p.IncludesService,
                 IncludesRent = p.IncludesRent,
                 IncludesMarketplace = p.IncludesMarketplace,
+                PlayProductId = p.PlayProductId,
+                AppStoreProductId = p.AppStoreProductId,
+                DisplayAppPrice = p.DisplayAppPrice,
             })
             .ToListAsync(cancellationToken);
+        dto.GooglePlayBilling = googlePlay.IsConfigured;
+        dto.AppStoreBilling = appStore.IsConfigured;
         return dto;
     }
 }

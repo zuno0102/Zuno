@@ -87,4 +87,9 @@ public enum NotificationKind : short
     MarketplaceOrderCancelled = 82,
     MarketplaceB2BRequested = 83,
     MarketplaceB2BAnswered = 84,
+
+    // ---- To the Super Admin -----------------------------------------------------------------
+
+    /// <summary>Something Zuno pays for (domain, server, store account) is due for renewal.</summary>
+    RenewalDue = 90,
 }

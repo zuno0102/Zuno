@@ -14,6 +14,8 @@ import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/fact_row.dart';
 import 'package:zuno/shared/widgets/job_location_card.dart';
 import 'package:zuno/shared/widgets/photo_gallery.dart';
+import 'package:zuno/features/moderation/domain/moderation.dart';
+import 'package:zuno/features/moderation/presentation/widgets/report_menu_button.dart';
 
 /// A Marketplace post as a customer opens it: photos, price, what it is, who sells it — and the one
 /// thing to do with it at the bottom: **Buy now** for a product, **Request this lot** for B2B. Food
@@ -50,7 +52,23 @@ class _CustomerMarketplacePostScreenState
     final card = detail?.card ?? widget.preview;
 
     return Scaffold(
-      appBar: AppBar(title: Text(card.title)),
+      appBar: AppBar(
+        title: Text(card.title),
+        actions: [
+          // Report the post, or block the seller (which also closes it).
+          ReportMenuButton(
+            target: ReportTarget(
+              area: ReportArea.marketplace,
+              contentType: ReportContentType.post,
+              contentId: card.id,
+              reportedUserId: card.ownerUserId,
+              label: 'this post',
+            ),
+            blockName: card.businessName.isEmpty ? null : card.businessName,
+            onBlocked: () => Navigator.of(context).maybePop(),
+          ),
+        ],
+      ),
       bottomNavigationBar: detail == null ? null : _bottomBar(detail),
       body: detailAsync.when(
         loading: () => _Body(card: card),

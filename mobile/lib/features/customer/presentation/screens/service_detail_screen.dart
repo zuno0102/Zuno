@@ -17,6 +17,8 @@ import 'package:zuno/shared/widgets/rating_line.dart';
 import 'package:zuno/shared/widgets/section_header.dart';
 import 'package:zuno/shared/widgets/status_pill.dart';
 import 'package:zuno/core/router/push_screen.dart';
+import 'package:zuno/features/moderation/domain/moderation.dart';
+import 'package:zuno/features/moderation/presentation/widgets/report_menu_button.dart';
 
 /// One service, opened from a card in the feed.
 ///
@@ -95,6 +97,18 @@ class _ServiceDetailBody extends StatelessWidget {
               context,
               name: service.name,
               price: detail.priceLabel,
+            ),
+            // Report the service, or block the business behind it (which also closes it).
+            trailing: ReportMenuButton(
+              target: ReportTarget(
+                area: ReportArea.service,
+                contentType: ReportContentType.service,
+                contentId: service.id,
+                reportedUserId: detail.business.userId,
+                label: 'this service',
+              ),
+              blockName: detail.business.businessName,
+              onBlocked: () => Navigator.of(context).maybePop(),
             ),
           ),
           SliverToBoxAdapter(

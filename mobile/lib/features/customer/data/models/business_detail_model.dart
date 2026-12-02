@@ -10,6 +10,7 @@ class BusinessDetailModel {
   const BusinessDetailModel({
     required this.id,
     required this.businessName,
+    this.userId,
     required this.services,
     this.description,
     this.logoUrl,
@@ -30,6 +31,7 @@ class BusinessDetailModel {
 
   final String id;
   final String businessName;
+  final String? userId;
   final String? description;
   final String? logoUrl;
   final String? addressLine1;
@@ -49,6 +51,7 @@ class BusinessDetailModel {
   BusinessDetail toEntity() => BusinessDetail(
     id: id,
     businessName: businessName,
+    userId: userId,
     description: description,
     logoUrl: logoUrl,
     addressLine1: addressLine1,

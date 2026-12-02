@@ -55,10 +55,15 @@ We collect only what the app needs to do its job. We do not sell your data, we d
 - Payment records: the amount, the method (online, UPI QR, cash or cash on delivery), the payment
   reference, the status, and any refund.
 - A B2B buyer plan you take, and until when it runs.
-- If you run a business: the plan you are on (free Basic or a paid plan), each plan you buy with its price, dates and Razorpay payment reference, how many listings you have live in Service, Rent and Marketplace, and which listings were paused when a plan ended.
+- If you run a business: the plan you are on (free Basic or a paid plan), each plan or hiring-post fee you buy with its price, dates and payment reference (Razorpay's, or the Google Play or App Store order number when bought in the app), how many listings you have live in Service, Rent and Marketplace, and which listings were paused when a plan ended.
 - The Marketplace posts you save to your wishlist, and when you saved each. Only you see your
   wishlist; the business is not told.
 - Card, net-banking and UPI app payments made online go through our payment partner, Razorpay. We never see or store your card number, CVV or bank login.
+
+### Reports and blocks
+
+- When you report something: what you reported, the reason and any details you add. Only our team sees who reported it.
+- The people you blocked, so they can't message you and their posts are hidden from you.
 
 ### Job applications
 
@@ -86,7 +91,7 @@ We collect only what the app needs to do its job. We do not sell your data, we d
 - To take, record and refund payments, and to pay workers.
 - To verify businesses and keep ratings and reviews honest.
 - To send you notifications and messages about your activity.
-- To prevent fraud and abuse and to keep the service secure.
+- To prevent fraud and abuse and to keep the service secure, including reviewing reports and acting on them.
 - To meet our legal duties, such as keeping payment records.
 
 ## 3. Who can see your information
@@ -97,6 +102,7 @@ We collect only what the app needs to do its job. We do not sell your data, we d
   - Google Firebase, which sends the one-time SMS codes and confirms the code you type. It receives your mobile number for that only; the app deletes Firebase's record of it as soon as the code is confirmed.
   - An email delivery service, which sends account emails such as password-reset links. It receives your email address and the message only.
   - Razorpay, to process online payments and refunds. Marketplace payments made online are collected by us and paid on to the business.
+  - Google Play and the Apple App Store, which take payment for plans and hiring-post fees bought in the Android and iPhone apps. They handle your card or UPI details under their own privacy policies and tell us only the order number, the product and whether it was paid or refunded.
   - Render, Neon and Vercel, which host our servers, database and website.
   - OpenStreetMap and Esri, which provide the map pictures. Your phone fetches the map squares it shows from them.
 - **The law.** We share information when the law requires it, or to protect our users and our service from fraud or harm.

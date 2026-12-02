@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
+import 'package:zuno/features/business_plan/presentation/business_plans_screen.dart';
 import 'package:zuno/core/router/go_router_refresh_notifier.dart';
 import 'package:zuno/core/router/push_screen.dart';
 import 'package:zuno/features/admin/presentation/screens/admin_dashboard_shell.dart';
@@ -21,6 +22,9 @@ import 'package:zuno/features/worker/presentation/screens/worker_dashboard_shell
 part 'app_router.g.dart';
 
 const _publicPaths = ['/login', '/register', '/forgot-password'];
+
+/// The plans page's own address, so the website can link to it.
+const _plansPath = '/plans';
 
 @Riverpod(keepAlive: true)
 GoRouter appRouter(Ref ref) {
@@ -42,11 +46,21 @@ GoRouter appRouter(Ref ref) {
 
       final value = authState.value;
       if (value is! AuthAuthenticated) {
-        return isPublicRoute ? null : '/login';
+        if (isPublicRoute) return null;
+        // A plans link opened signed out: sign in first, then straight back to it.
+        return state.matchedLocation == _plansPath
+            ? Uri(
+                path: '/login',
+                queryParameters: {'next': state.uri.toString()},
+              ).toString()
+            : '/login';
       }
 
       if (isPublicRoute) {
-        return _homeRouteForRole(value.user.role);
+        final next = state.uri.queryParameters['next'];
+        return next != null && next.startsWith(_plansPath)
+            ? next
+            : _homeRouteForRole(value.user.role);
       }
 
       return null;
@@ -147,6 +161,20 @@ GoRouter appRouter(Ref ref) {
       GoRoute(
         path: '/admin',
         builder: (context, state) => const AdminDashboardShell(),
+      ),
+      // The plans page as a link, for the website: /#/plans, or /#/plans?plan=all3-monthly with
+      // that plan picked. Businesses only; anyone else goes home.
+      GoRoute(
+        path: _plansPath,
+        redirect: (context, state) {
+          final user = ref.read(authProvider).value;
+          return user is AuthAuthenticated && user.user.role != 'BusinessOwner'
+              ? _homeRouteForRole(user.user.role)
+              : null;
+        },
+        builder: (context, state) => BusinessPlansScreen(
+          pickedPlanCode: state.uri.queryParameters['plan'],
+        ),
       ),
     ],
   );

@@ -17,6 +17,9 @@ public class VacancyFeePlanConfiguration : IEntityTypeConfiguration<VacancyFeePl
 
         builder.Property(p => p.Name).HasMaxLength(60).IsRequired();
         builder.Property(p => p.Amount).HasPrecision(10, 2);
+        builder.Property(p => p.PlayProductId).HasMaxLength(StorePurchaseFields.ProductIdMaxLength);
+        builder.Property(p => p.AppStoreProductId).HasMaxLength(StorePurchaseFields.ProductIdMaxLength);
+        builder.Property(p => p.DisplayAppPrice).HasMaxLength(30);
 
         builder.HasData(VacancySeedData.FeePlans);
     }

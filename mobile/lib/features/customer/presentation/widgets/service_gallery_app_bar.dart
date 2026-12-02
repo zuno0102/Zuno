@@ -22,6 +22,7 @@ class ServiceGalleryAppBar extends StatefulWidget {
     required this.images,
     required this.title,
     this.onShare,
+    this.trailing,
     super.key,
   });
 
@@ -32,6 +33,9 @@ class ServiceGalleryAppBar extends StatefulWidget {
 
   /// Shown as an action only when a screen provides one.
   final VoidCallback? onShare;
+
+  /// After Share: the screen's own actions, such as the report menu.
+  final Widget? trailing;
 
   @override
   State<ServiceGalleryAppBar> createState() => _ServiceGalleryAppBarState();
@@ -82,6 +86,7 @@ class _ServiceGalleryAppBarState extends State<ServiceGalleryAppBar> {
                 label: 'Share ${widget.title}',
                 onPressed: widget.onShare!,
               ),
+            ?widget.trailing,
           ],
         ),
         SliverToBoxAdapter(

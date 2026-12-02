@@ -18,6 +18,9 @@ public class SubscriptionPlanConfiguration : IEntityTypeConfiguration<Subscripti
         builder.Property(p => p.Code).HasMaxLength(40).IsRequired();
         builder.Property(p => p.Name).HasMaxLength(60).IsRequired();
         builder.Property(p => p.Price).HasPrecision(10, 2);
+        builder.Property(p => p.PlayProductId).HasMaxLength(StorePurchaseFields.ProductIdMaxLength);
+        builder.Property(p => p.AppStoreProductId).HasMaxLength(StorePurchaseFields.ProductIdMaxLength);
+        builder.Property(p => p.DisplayAppPrice).HasMaxLength(30);
         builder.HasIndex(p => p.Code).IsUnique().HasDatabaseName("ux_subscription_plans_code");
 
         // Exactly one Basic plan.
@@ -39,7 +42,7 @@ public class BusinessSubscriptionConfiguration : IEntityTypeConfiguration<Busine
         builder.Property(s => s.PlanName).HasMaxLength(60).IsRequired();
         builder.Property(s => s.Amount).HasPrecision(10, 2);
         builder.Property(s => s.PendingOrderId).HasMaxLength(100);
-        builder.Property(s => s.PaymentId).HasMaxLength(100);
+        builder.Property(s => s.PaymentId).HasMaxLength(StorePurchaseFields.TransactionIdMaxLength);
         builder.Ignore(s => s.PaymentKey);
 
         // The business's plans, newest first; and the hourly look for plans that have just ended.

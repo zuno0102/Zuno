@@ -20,6 +20,10 @@ On the sign-in screen, tap Forgot password and enter the email on your account. 
 
 Open Profile and tap Delete account at the bottom. Enter your password, tick the box and tap Delete my account. If something is still open (a booking, a job you are on, or wages to settle), the app says what to finish first. Without the app, see https://zuno-infinite-service.vercel.app/delete-account.html
 
+### How do I report a post or block someone?
+
+Tap ⋮ at the top of a post, rent item, service or business, or in a chat, and choose Report. Pick a reason and tap Send report. To report one message, press and hold it. We review every report within 24 hours, and the person is not told who reported them. In the same menu, Block stops someone messaging you and hides their posts and items from you. Unblock them in Profile, Blocked users.
+
 ## Booking and renting
 
 ### Why can't I see a business or an item?

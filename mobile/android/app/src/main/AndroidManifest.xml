@@ -1,4 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Declared here rather than left to a plugin to merge in: the whole app is a client of the
+         Zuno APIs. Release builds use HTTPS only (no cleartext from API 28 up; only the debug and
+         profile manifests allow plain HTTP, for a local API). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
 
     <!-- Showing jobs near the worker. Coarse (about 1-3km) is enough for the radii this app
@@ -13,10 +17,15 @@
          is the record, and the shade is the interruption on top of it. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <!-- No cloud backup: the sign-in session lives in encrypted secure storage whose key stays on
+         this phone, so a restored copy on another phone could not be read and would fail at start.
+         A new phone simply signs in again. -->
     <application
-        android:label="zuno"
+        android:label="Zuno"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

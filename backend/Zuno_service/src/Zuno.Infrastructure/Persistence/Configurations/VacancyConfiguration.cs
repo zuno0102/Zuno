@@ -25,7 +25,7 @@ public class VacancyConfiguration : IEntityTypeConfiguration<Vacancy>
         builder.Property(v => v.Latitude).HasColumnType("numeric(9,6)");
         builder.Property(v => v.Longitude).HasColumnType("numeric(9,6)");
         builder.Property(v => v.PendingOrderId).HasMaxLength(100);
-        builder.Property(v => v.LastPaymentId).HasMaxLength(100);
+        builder.Property(v => v.LastPaymentId).HasMaxLength(StorePurchaseFields.TransactionIdMaxLength);
 
         builder.HasIndex(v => v.BusinessOwnerProfileId).HasDatabaseName("ix_vacancies_business_owner_profile_id");
 

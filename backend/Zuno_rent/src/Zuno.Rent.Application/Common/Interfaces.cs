@@ -120,6 +120,16 @@ public interface IFirebasePhoneProof
     Task<string> VerifiedPhoneAsync(string idToken, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Whether two people blocked each other, asked of the Service API (where blocks are kept) before a
+/// message is saved. False when the Service API can't be asked: a block keeps people apart, it is not
+/// worth stopping every conversation over.
+/// </summary>
+public interface IMessageBlocks
+{
+    Task<bool> BlockedEitherWayAsync(Guid firstUserId, Guid secondUserId, CancellationToken cancellationToken);
+}
+
 /// <summary>Who is calling, read from the shared login's token.</summary>
 public interface ICurrentUser
 {

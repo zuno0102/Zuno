@@ -38,4 +38,24 @@ public class BusinessReviewDto
     public int OpenDisputeCount { get; set; }
 
     public DateTimeOffset RegisteredAt { get; set; }
+
+    /// <summary>When the owner last used the app (sign-in or the session refresh each open makes).</summary>
+    public DateTimeOffset? LastActiveAt { get; set; }
+
+    /// <summary>Approved and used in the last 30 days.</summary>
+    public bool IsActive { get; set; }
+
+    /// <summary>The paid plan running now; null on the free Basic plan.</summary>
+    public string? PlanName { get; set; }
+
+    /// <summary>Monthly or Annual; null on Basic.</summary>
+    public string? PlanPeriod { get; set; }
+
+    public DateTimeOffset? PlanEndsAt { get; set; }
+
+    /// <summary>The running plan was given free by the Super Admin.</summary>
+    public bool PlanGivenFree { get; set; }
+
+    /// <summary>The areas the running plan opens (Service, Rent, Marketplace); empty on Basic.</summary>
+    public List<string> PlanAreas { get; set; } = [];
 }

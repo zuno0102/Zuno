@@ -74,6 +74,7 @@ public class GetBookingMessagesQueryHandler(
                 IsMine = m.SenderRole == reader.Role,
                 SenderName = senderNames
                     .FirstOrDefault(u => u.Id == m.SenderUserId)?.Name.Trim() ?? string.Empty,
+                SenderUserId = m.SenderUserId,
                 Body = m.Body,
                 SentAt = m.CreatedDate,
                 ReadAt = m.ReadAt,

@@ -5,6 +5,7 @@ class BusinessSummary {
     required this.id,
     required this.businessName,
     required this.serviceCategoryNames,
+    this.userId,
     this.description,
     this.logoUrl,
     this.city,
@@ -20,6 +21,9 @@ class BusinessSummary {
 
   final String id;
   final String businessName;
+
+  /// The owner's account: what a report names, and who a customer blocks.
+  final String? userId;
   final String? description;
   final String? logoUrl;
   final String? city;

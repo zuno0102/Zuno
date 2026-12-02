@@ -14,6 +14,7 @@ BusinessSummaryModel _$BusinessSummaryModelFromJson(
   serviceCategoryNames: (json['serviceCategoryNames'] as List<dynamic>)
       .map((e) => e as String)
       .toList(),
+  userId: json['userId'] as String?,
   description: json['description'] as String?,
   logoUrl: json['logoUrl'] as String?,
   city: json['city'] as String?,

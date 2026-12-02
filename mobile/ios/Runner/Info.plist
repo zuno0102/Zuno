@@ -7,7 +7,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Zuno uses the camera to scan a job QR code and to add photos to a listing.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Zuno needs access to your photos so you can add pictures to a listing.</string>
+	<string>Zuno opens your photos and videos only when you choose one to add to your profile, a service, a rent item or a Marketplace post.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
@@ -21,7 +21,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>zuno</string>
+	<string>Zuno</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -30,6 +30,10 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<!-- Only standard HTTPS (and the system's own encryption) is used: exempt from export paperwork,
+	     so App Store Connect does not ask on every upload. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>

@@ -51,5 +51,12 @@ public static class BusinessPlanSeedData
         IsActive = true,
         SortOrder = (short)order,
         CreatedDate = SeedDate,
+
+        // The same id in both stores; Play allows lower-case letters, digits, dots and underscores only.
+        PlayProductId = StoreProductId(code),
+        AppStoreProductId = StoreProductId(code),
     };
+
+    /// <summary>The store product id for a plan code: <c>all3-monthly</c> becomes <c>zuno.plan.all3_monthly</c>.</summary>
+    public static string StoreProductId(string code) => $"zuno.plan.{code.Replace('-', '_')}";
 }

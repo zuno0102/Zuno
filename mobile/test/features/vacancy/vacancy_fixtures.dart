@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'package:zuno/core/store_billing/store_purchaser.dart';
 
 import 'package:zuno/features/vacancy/data/models/vacancy_model.dart';
 import 'package:zuno/features/vacancy/domain/entities/vacancy.dart';
@@ -138,14 +139,31 @@ class FakeVacancyRepository implements VacancyRepository {
   @override
   Future<VacancySummary> getSummary() async => summary;
 
+  /// Store fees sent: vacancy id, fee plan id, channel, product id, token.
+  final List<(String, String, StoreChannel, String, String)> storeFees = [];
+  Future<Vacancy> Function(String id)? afterStoreFee;
+
   @override
-  Future<VacancyOptions> getOptions({required bool asWorker}) async =>
-      const VacancyOptions(
-        jobTypes: [],
-        feePlans: [],
-        allowedFileExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
-        maxFileSizeBytes: 5242880,
-      );
+  Future<Vacancy> confirmStorePayment(
+    String id, {
+    required String feePlanId,
+    required StoreChannel channel,
+    required String productId,
+    required String token,
+  }) {
+    storeFees.add((id, feePlanId, channel, productId, token));
+    return afterStoreFee!(id);
+  }
+
+  @override
+  Future<VacancyOptions> getOptions({required bool asWorker}) async => options;
+
+  VacancyOptions options = const VacancyOptions(
+    jobTypes: [],
+    feePlans: [],
+    allowedFileExtensions: ['pdf', 'jpg', 'jpeg', 'png'],
+    maxFileSizeBytes: 5242880,
+  );
 
   @override
   Future<VacancyPage<Vacancy>> getOpenVacancies({

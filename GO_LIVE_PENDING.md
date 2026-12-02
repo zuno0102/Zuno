@@ -62,6 +62,21 @@ needs no new release.
 | 5.4 | iPhone:<br>• Apple Developer account<br>• a Mac to build<br>• APNs key in Firebase<br>• `FIREBASE_IOS_URL_SCHEME` build setting<br>• App Store review | Both |
 | 5.5 | Custom domain. Then update Firebase authorized domains, the reset-password link (`Email__ResetPasswordUrl`) and the privacy URLs | Both |
 
+## 5a. Play Store and App Store
+
+The builds meet the stores' technical rules, and the answers for every console form are written in
+[STORE_SUBMISSION.md](STORE_SUBMISSION.md). The owner's console steps:
+
+| # | What | Who |
+|---|---|---|
+| 5a.1 | Firebase test phone numbers (+91 99999 00001/2, code 123456) and three demo accounts (customer, business, worker) for the reviewers | Owner |
+| 5a.2 | Play Console: build the AAB with `mobile/tools/build-play-bundle.ps1`, upload it, and fill in Data safety, content rating, target audience 18+, ads (No), financial features and app access from STORE_SUBMISSION.md | Owner |
+| 5a.3 | A closed test with 12 testers for 14 days (new personal developer accounts) | Owner |
+| 5a.4 | After Play App Signing, add Play's signing SHA-1 and SHA-256 to Firebase | Owner |
+| 5a.5 | App Store:<br>• Mac and Xcode<br>• `pod install`<br>• signing<br>• the `FIREBASE_IOS_URL_SCHEME` setting<br>• an APNs key in Firebase<br>• App Privacy and age rating from STORE_SUBMISSION.md | Owner |
+| 5a.6 | Store graphics: feature graphic 1024×500 and phone screenshots (iPhone 6.9" and 6.5") | Owner |
+| 5a.7 | Settle in-app payments for digital items (plans, hiring-post fees) and reporting and blocking of user content. Both stores require these before review | Both |
+
 ## 6. Development still to do
 
 | # | What | Notes |

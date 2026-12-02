@@ -25,6 +25,8 @@ VacancyOptionsModel _$VacancyOptionsModelFromJson(
           .toList() ??
       const [],
   maxFileSizeBytes: (json['maxFileSizeBytes'] as num?)?.toInt() ?? 0,
+  googlePlayBilling: json['googlePlayBilling'] as bool? ?? false,
+  appStoreBilling: json['appStoreBilling'] as bool? ?? false,
 );
 
 VacancyJobTypeModel _$VacancyJobTypeModelFromJson(Map<String, dynamic> json) =>
@@ -40,6 +42,9 @@ VacancyFeePlanModel _$VacancyFeePlanModelFromJson(Map<String, dynamic> json) =>
       name: json['name'] as String,
       amount: (json['amount'] as num).toDouble(),
       listingDays: (json['listingDays'] as num).toInt(),
+      playProductId: json['playProductId'] as String?,
+      appStoreProductId: json['appStoreProductId'] as String?,
+      displayAppPrice: json['displayAppPrice'] as String?,
     );
 
 VacancyPaymentModel _$VacancyPaymentModelFromJson(Map<String, dynamic> json) =>

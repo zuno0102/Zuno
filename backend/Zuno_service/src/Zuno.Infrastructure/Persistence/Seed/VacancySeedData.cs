@@ -34,6 +34,8 @@ public static class VacancySeedData
         SortOrder = sortOrder,
         IsActive = true,
         CreatedDate = SeedDate,
+        PlayProductId = $"zuno.hiring.{days}d",
+        AppStoreProductId = $"zuno.hiring.{days}d",
     };
 
     private static VacancyJobType JobType(string id, string name, bool hasFixedLength, short sortOrder) => new()

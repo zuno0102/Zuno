@@ -32,6 +32,9 @@ public class RentalCardDto
 
     public string BusinessName { get; set; } = string.Empty;
 
+    /// <summary>The owner's account: what a report names, and how a customer's blocks hide their items.</summary>
+    public Guid OwnerUserId { get; set; }
+
     /// <summary>The item's fair star average (<see cref="Domain.Common.FairRating"/>); null until enough customers rated it.</summary>
     public decimal? RatingAverage { get; set; }
 
@@ -178,6 +181,7 @@ internal static class RentalVisibility
                     .Where(b => b.OwnerUserId == i.OwnerUserId)
                     .Select(b => b.Name)
                     .FirstOrDefault(),
+                i.OwnerUserId,
             })
             .ToListAsync(cancellationToken);
 
@@ -195,6 +199,7 @@ internal static class RentalVisibility
             ImageUrl = r.Image,
             DistrictName = r.District,
             BusinessName = r.Business ?? string.Empty,
+            OwnerUserId = r.OwnerUserId,
             RatingAverage = ratings.For(r.Id).Average,
             RatingCount = ratings.For(r.Id).Count,
         }).ToList();

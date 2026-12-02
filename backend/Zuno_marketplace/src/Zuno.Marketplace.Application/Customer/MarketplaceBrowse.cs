@@ -51,6 +51,9 @@ public class MarketplaceCardDto
 
     public string BusinessName { get; set; } = string.Empty;
 
+    /// <summary>The seller's account: what a report names, and how a customer's blocks hide their posts.</summary>
+    public Guid OwnerUserId { get; set; }
+
     public DateTimeOffset? StartsAt { get; set; }
 
     public DateTimeOffset? EndsAt { get; set; }
@@ -288,6 +291,7 @@ internal static class MarketplaceCards
                     .Where(b => b.OwnerUserId == p.OwnerUserId)
                     .Select(b => b.Name)
                     .FirstOrDefault() ?? string.Empty,
+                OwnerUserId = p.OwnerUserId,
                 StartsAt = p.StartsAt,
                 EndsAt = p.EndsAt,
                 Latitude = p.Latitude,

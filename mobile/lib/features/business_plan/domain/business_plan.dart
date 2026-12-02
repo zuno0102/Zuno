@@ -1,3 +1,5 @@
+import 'package:zuno/core/store_billing/store_purchaser.dart';
+
 /// The three areas a business lists in; one plan covers them all.
 enum ListingArea {
   service('Service'),
@@ -46,6 +48,9 @@ class PlanOffer {
     required this.price,
     required this.durationDays,
     required this.areas,
+    this.playProductId,
+    this.appStoreProductId,
+    this.displayAppPrice,
   });
 
   final String id;
@@ -57,6 +62,21 @@ class PlanOffer {
   final double price;
   final int durationDays;
   final Set<ListingArea> areas;
+
+  /// The product it is sold as in the Android app (Google Play); null when not sold there.
+  final String? playProductId;
+
+  /// The product it is sold as in the iPhone app (App Store); null when not sold there.
+  final String? appStoreProductId;
+
+  /// The in-app price for the website to mention, e.g. "₹749"; text set by the Super Admin.
+  final String? displayAppPrice;
+
+  /// The product this is sold as in [channel]'s store.
+  String? productFor(StoreChannel channel) => switch (channel) {
+    StoreChannel.googlePlay => playProductId,
+    StoreChannel.appStore => appStoreProductId,
+  };
 
   bool get isAnnual => period == 'Annual';
 
@@ -74,6 +94,8 @@ class BusinessPlan {
     required this.offers,
     this.includes = const {},
     this.endsAt,
+    this.googlePlayBilling = false,
+    this.appStoreBilling = false,
   });
 
   final String planName;
@@ -90,6 +112,16 @@ class BusinessPlan {
   /// Listings the end of a plan paused; they come back on renewal.
   final int pausedCount;
   final List<PlanOffer> offers;
+
+  /// Whether the server takes Google Play and App Store purchases (each store's billing is set up).
+  final bool googlePlayBilling;
+  final bool appStoreBilling;
+
+  /// Whether the server takes purchases from [channel]'s store.
+  bool sellsIn(StoreChannel channel) => switch (channel) {
+    StoreChannel.googlePlay => googlePlayBilling,
+    StoreChannel.appStore => appStoreBilling,
+  };
 
   AreaUsage? usage(ListingArea area) {
     for (final usage in areas) {

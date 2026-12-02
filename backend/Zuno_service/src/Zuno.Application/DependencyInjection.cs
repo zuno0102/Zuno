@@ -31,6 +31,10 @@ public static class DependencyInjection
         services.AddScoped<Modules.Business.Common.BusinessApproval>();
         services.AddScoped<Modules.BusinessPlans.BusinessPlanRules>();
         services.AddScoped<Modules.BusinessPlans.PlanReconciler>();
+        services.AddScoped<Modules.BusinessPlans.StoreReceiptChecker>();
+        services.AddScoped<Modules.BusinessPlans.StoreRefunds>();
+        services.AddScoped<Modules.AdminConsole.RevenueLedger>();
+        services.AddScoped<Modules.AdminConsole.RenewalReminders>();
         services.AddScoped<IPayoutDestinationCheck, Modules.Worker.Common.PayoutDestinationCheck>();
         services.AddScoped<IWorkerScheduleService, WorkerScheduleService>();
 

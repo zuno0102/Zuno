@@ -12,6 +12,8 @@ import 'package:zuno/features/customer/presentation/screens/create_booking_scree
 import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/rating_line.dart';
 import 'package:zuno/core/router/push_screen.dart';
+import 'package:zuno/features/moderation/domain/moderation.dart';
+import 'package:zuno/features/moderation/presentation/widgets/report_menu_button.dart';
 
 class BusinessDetailScreen extends ConsumerWidget {
   const BusinessDetailScreen({required this.businessId, super.key});
@@ -23,7 +25,24 @@ class BusinessDetailScreen extends ConsumerWidget {
     final detailAsync = ref.watch(businessDetailProvider(businessId));
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Business Details')),
+      appBar: AppBar(
+        title: const Text('Business Details'),
+        actions: [
+          if (detailAsync.value case final business?)
+            // Report the business, or block it (which also closes this page).
+            ReportMenuButton(
+              target: ReportTarget(
+                area: ReportArea.service,
+                contentType: ReportContentType.businessProfile,
+                contentId: business.id,
+                reportedUserId: business.userId,
+                label: business.businessName,
+              ),
+              blockName: business.businessName,
+              onBlocked: () => Navigator.of(context).maybePop(),
+            ),
+        ],
+      ),
       body: detailAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => Center(

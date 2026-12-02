@@ -78,6 +78,16 @@ public interface IApplicationDbContext
 
     public DbSet<PhoneVerification> PhoneVerifications { get; }
 
+    public DbSet<RenewalItem> RenewalItems { get; }
+
+    public DbSet<BannerPlan> BannerPlans { get; }
+
+    public DbSet<BannerImageRules> BannerImageRules { get; }
+
+    public DbSet<ContentReport> ContentReports { get; }
+
+    public DbSet<UserBlock> UserBlocks { get; }
+
     public DbSet<VacancyJobType> VacancyJobTypes { get; }
 
     public DbSet<VacancyFeePlan> VacancyFeePlans { get; }
@@ -87,6 +97,8 @@ public interface IApplicationDbContext
     public DbSet<BusinessSubscription> BusinessSubscriptions { get; }
 
     public DbSet<PlanPausedListing> PlanPausedListings { get; }
+
+    public DbSet<StorePurchase> StorePurchases { get; }
 
     public DbSet<Vacancy> Vacancies { get; }
 

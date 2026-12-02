@@ -18,6 +18,7 @@ import 'package:zuno/shared/widgets/empty_state.dart';
 import 'package:zuno/shared/widgets/error_banner.dart';
 import 'package:zuno/shared/widgets/category_grid.dart';
 import 'package:zuno/shared/widgets/section_header.dart';
+import 'package:zuno/features/moderation/presentation/providers/moderation_providers.dart';
 
 /// The customer's Marketplace home, built like the Rent home: who and where, search and
 /// categories, then the sections the server lists in order — product grids, poster banners that
@@ -307,7 +308,20 @@ class _CustomerMarketplaceHomeTabState
   );
 
   /// A sideways strip, as on the Rent home.
-  Widget _strip(List<MarketplaceCard> cards, Key key) => SliverToBoxAdapter(
+  /// Without the posts of people this customer blocked.
+  List<MarketplaceCard> _shown(List<MarketplaceCard> cards) {
+    final blocked = ref.watch(blockedUserIdsProvider);
+    if (blocked.isEmpty) return cards;
+    return [
+      for (final c in cards)
+        if (!blocked.contains(c.ownerUserId)) c,
+    ];
+  }
+
+  Widget _strip(List<MarketplaceCard> all, Key key) =>
+      _stripOf(_shown(all), key);
+
+  Widget _stripOf(List<MarketplaceCard> cards, Key key) => SliverToBoxAdapter(
     child: SizedBox(
       height: 236,
       child: ListView.separated(
@@ -327,6 +341,12 @@ class _CustomerMarketplaceHomeTabState
   /// Two across, always — as on the Rent and Service homes. [onNearEnd] is called as one of the
   /// last row or two is drawn.
   Widget _grid(
+    List<MarketplaceCard> all, {
+    Key? key,
+    VoidCallback? onNearEnd,
+  }) => _gridOf(_shown(all), key: key, onNearEnd: onNearEnd);
+
+  Widget _gridOf(
     List<MarketplaceCard> cards, {
     Key? key,
     VoidCallback? onNearEnd,

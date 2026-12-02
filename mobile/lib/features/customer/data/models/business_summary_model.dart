@@ -10,6 +10,7 @@ class BusinessSummaryModel {
     required this.id,
     required this.businessName,
     required this.serviceCategoryNames,
+    this.userId,
     this.description,
     this.logoUrl,
     this.city,
@@ -31,6 +32,7 @@ class BusinessSummaryModel {
 
   final String id;
   final String businessName;
+  final String? userId;
   final String? description;
   final String? logoUrl;
   final String? city;
@@ -54,6 +56,7 @@ class BusinessSummaryModel {
   BusinessSummary toEntity() => BusinessSummary(
     id: id,
     businessName: businessName,
+    userId: userId,
     description: description,
     logoUrl: logoUrl,
     city: city,

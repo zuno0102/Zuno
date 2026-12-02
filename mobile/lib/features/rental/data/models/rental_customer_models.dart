@@ -17,6 +17,7 @@ class RentalCardModel {
     required this.price,
     this.unitSuffix = '',
     this.businessName = '',
+    this.ownerUserId,
     this.imageUrl,
     this.districtName,
     this.ratingAverage,
@@ -33,6 +34,7 @@ class RentalCardModel {
   final double price;
   final String unitSuffix;
   final String businessName;
+  final String? ownerUserId;
   final String? imageUrl;
   final String? districtName;
 
@@ -48,6 +50,7 @@ class RentalCardModel {
     price: price,
     unitSuffix: unitSuffix,
     businessName: businessName,
+    ownerUserId: ownerUserId,
     imageUrl: imageUrl,
     districtName: districtName,
     rating: StarRating(average: ratingAverage, count: ratingCount),

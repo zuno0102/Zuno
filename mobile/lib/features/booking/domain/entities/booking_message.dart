@@ -9,6 +9,7 @@ class BookingMessage {
     required this.body,
     required this.sentAt,
     this.readAt,
+    this.senderUserId,
   });
 
   final String id;
@@ -25,6 +26,9 @@ class BookingMessage {
   final bool isMine;
 
   final String senderName;
+
+  /// Who wrote it: what a report or a block names. Null from a server older than reporting.
+  final String? senderUserId;
   final String body;
   final DateTime sentAt;
 

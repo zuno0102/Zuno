@@ -40,11 +40,19 @@ These terms apply when you use the {{appName}} app or website, run by {{companyN
 - An item may ask for an advance. The total, the advance and the balance are shown before you book.
 - Cancellation charges and refunds follow the business's rules shown when you booked or rented. A business must mark a rented order fully paid before it is returned.
 - A business plan or a full-time job listing fee is paid in advance for the days shown and is not refunded, in full or in part, once paid.
+- Plans and listing fees bought in the Android or iPhone app are paid through Google Play or the App Store, at the price shown there, and their refund rules also apply. If Google or Apple refunds a purchase, the days it bought end straight away.
 
 ## 7. Reviews and messages
 
 - Reviews must be honest and about your own booking or order.
 - Do not post anything false, abusive, unlawful or someone else's private information, in reviews, messages or listings.
+
+### Content rules and reporting
+
+- {{appName}} has zero tolerance for objectionable content or abusive users: hate, harassment, threats, sexual content, scams, and illegal or prohibited items are not allowed in listings, posts, adverts, reviews, profiles or messages.
+- Anyone can report a post, rent item, service, business or person from the ⋮ menu on it, and a message by pressing and holding it. Reports are private: the person is not told who reported them.
+- We review every report within 24 hours. We may remove the content, and suspend or close the account behind it, without notice.
+- You can block anybody from the same menu or from a chat. They can no longer message you, and you no longer see their posts and items. Unblock them any time in Profile, Blocked users.
 
 ## 8. Things you must not do
 

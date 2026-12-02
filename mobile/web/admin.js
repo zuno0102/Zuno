@@ -72,6 +72,7 @@
     $('who').textContent = `Signed in: ${store.name}`;
     load();
     loadPrices();
+    loadReports();
   }
 
   // ---- Businesses ----
@@ -236,6 +237,19 @@
     }
   }
 
+  // The in-app products a plan or fee is sold as (Google Play, App Store), and the in-app price the
+  // website may mention. Empty means not sold in that app.
+  function storeInputs(row) {
+    const play = input(row.playProductId ?? '', 'text', 'Google Play product id'); play.style.width = '170px';
+    const apple = input(row.appStoreProductId ?? '', 'text', 'App Store product id'); apple.style.width = '170px';
+    const appPrice = input(row.displayAppPrice ?? '', 'text', 'In-app price shown on the website, e.g. ₹749'); appPrice.style.width = '80px';
+    return {
+      play, apple, appPrice,
+      disable() { play.disabled = apple.disabled = appPrice.disabled = true; },
+      values: () => ({ playProductId: play.value.trim() || null, appStoreProductId: apple.value.trim() || null, displayAppPrice: appPrice.value.trim() || null }),
+    };
+  }
+
   function renderPlans(plans) {
     $('plan-rows').replaceChildren(...plans.map((p) => {
       const tr = document.createElement('tr');
@@ -244,7 +258,8 @@
       const days = input(p.durationDays, 'number', 'Days');
       const limit = input(p.maxLiveListings, 'number', 'Basic limit');
       const onSale = check(p.isActive, 'On sale');
-      if (p.isDefault) { price.disabled = days.disabled = onSale.disabled = true; } else { limit.disabled = true; }
+      const store = storeInputs(p);
+      if (p.isDefault) { price.disabled = days.disabled = onSale.disabled = true; store.disable(); } else { limit.disabled = true; }
       const save = document.createElement('button');
       save.textContent = 'Save';
       save.addEventListener('click', async () => {
@@ -254,13 +269,14 @@
             durationDays: p.isDefault ? null : Number(days.value),
             maxLiveListings: p.isDefault ? Number(limit.value) : null,
             isActive: onSale.checked, sortOrder: p.sortOrder,
+            ...store.values(),
           });
           say($('price-msg'), `Saved ${name.value.trim()} (${p.period}).`, true);
         } catch (err) { say($('price-msg'), err.message, false); }
       });
       const period = document.createElement('span');
       period.textContent = p.isDefault ? 'Free' : p.period;
-      tr.append(td(name), td(document.createTextNode(p.isDefault ? 'Any one area' : areas(p))), td(period), td(price), td(days), td(limit), td(onSale), td(save));
+      tr.append(td(name), td(document.createTextNode(p.isDefault ? 'Any one area' : areas(p))), td(period), td(price), td(days), td(limit), td(store.play), td(store.apple), td(store.appPrice), td(onSale), td(save));
       return tr;
     }));
   }
@@ -271,17 +287,18 @@
     const amount = input(h.amount, 'number', 'Price');
     const days = input(h.listingDays, 'number', 'Days');
     const onSale = check(h.isActive ?? true, 'On sale');
+    const store = storeInputs(h);
     const save = document.createElement('button');
     save.textContent = h.id ? 'Save' : 'Add';
     save.addEventListener('click', async () => {
-      const body = { name: name.value.trim(), amount: Number(amount.value || 0), listingDays: Number(days.value), isActive: onSale.checked, sortOrder: h.sortOrder ?? 9 };
+      const body = { name: name.value.trim(), amount: Number(amount.value || 0), listingDays: Number(days.value), isActive: onSale.checked, sortOrder: h.sortOrder ?? 9, ...store.values() };
       try {
         await call(h.id ? `${API.service}/api/v1/admin/pricing/hiring-plans/${h.id}` : `${API.service}/api/v1/admin/pricing/hiring-plans`, h.id ? 'PUT' : 'POST', body);
         say($('price-msg'), `Saved hiring plan ${body.name}.`, true);
         loadPrices();
       } catch (err) { say($('price-msg'), err.message, false); }
     });
-    tr.append(td(name), td(amount), td(days), td(onSale), td(save));
+    tr.append(td(name), td(amount), td(days), td(store.play), td(store.apple), td(store.appPrice), td(onSale), td(save));
     return tr;
   }
 
@@ -307,6 +324,89 @@
       say($('b-msg'), err.message, false);
     }
   });
+
+  // ---- Reports ----
+  // Text only (textContent): a report carries words strangers wrote, which must never become markup.
+  const textCell = (text, muted) => {
+    const c = document.createElement('td');
+    c.textContent = text ?? '';
+    if (muted) c.className = 'muted';
+    return c;
+  };
+
+  async function loadReports() {
+    const status = $('r-status').value;
+    try {
+      const reports = await call(`${API.service}/api/v1/admin/reports${status ? `?status=${status}` : ''}`);
+      if (!reports.length) {
+        const tr = document.createElement('tr');
+        const c = textCell('Nothing here.', true);
+        c.colSpan = 7;
+        tr.append(c);
+        $('report-rows').replaceChildren(tr);
+        return;
+      }
+      $('report-rows').replaceChildren(...reports.map(reportRow));
+    } catch (err) {
+      say($('r-msg'), err.message, false);
+    }
+  }
+
+  function reportRow(r) {
+    const tr = document.createElement('tr');
+    const what = document.createElement('td');
+    const summary = document.createElement('div');
+    summary.textContent = r.contentSummary ?? `${r.contentType} ${r.contentId}`;
+    const owner = document.createElement('div');
+    owner.className = 'muted';
+    owner.textContent = [r.reportedUserName && `by ${r.reportedUserName}`, r.reportsOnSameContent > 1 && `${r.reportsOnSameContent} reports`, r.details && `“${r.details}”`]
+      .filter(Boolean).join(' · ');
+    what.append(summary, owner);
+
+    const actions = document.createElement('td');
+    if (r.status === 'Open') {
+      const box = document.createElement('div');
+      box.className = 'actions';
+      const resolve = (action, label, cls) => {
+        const b = document.createElement('button');
+        b.textContent = label;
+        if (cls) b.className = cls;
+        b.addEventListener('click', async () => {
+          if (action === 'TakeDown' && !window.confirm(`Take this ${r.contentType.toLowerCase()} down for everyone?`)) return;
+          b.disabled = true;
+          try {
+            const done = await call(`${API.service}/api/v1/admin/reports/${r.id}/resolve`, 'POST', { action });
+            say($('r-msg'), done.status === 'NeedsManualRemoval'
+              ? `Marked, but it couldn't be removed automatically: remove ${r.contentType} ${r.contentId} by hand in ${r.area}.`
+              : (action === 'TakeDown' ? 'Taken down.' : 'Dismissed.'), done.status !== 'NeedsManualRemoval');
+            loadReports();
+          } catch (err) {
+            say($('r-msg'), err.message, false);
+            b.disabled = false;
+          }
+        });
+        return b;
+      };
+      box.append(resolve('TakeDown', 'Take down', 'danger'), resolve('Dismiss', 'Dismiss', 'ghost'));
+      actions.append(box);
+    } else if (r.resolutionNote) {
+      actions.textContent = r.resolutionNote;
+      actions.className = 'muted';
+    }
+
+    tr.append(
+      textCell(new Date(r.createdAt).toLocaleString(), true),
+      textCell(`${r.area} · ${r.contentType}`),
+      what,
+      textCell(r.reason),
+      textCell(r.reporterName, true),
+      textCell(r.status),
+      actions);
+    return tr;
+  }
+
+  $('r-status').addEventListener('change', loadReports);
+  $('r-refresh').addEventListener('click', loadReports);
 
   if (store.token) show();
 })();

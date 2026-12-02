@@ -347,11 +347,14 @@ Future<_FakeRepo> _pump(
   _FakeRepo? repo,
   MarketplacePaymentWindow? window,
   List<MarketplaceCategory> categories = const [],
+
+  /// Keeps what the device saved last time — a second visit, not a fresh install.
+  bool keepSaved = false,
 }) async {
   tester.view.physicalSize = const Size(420, 1600);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({});
+  if (!keepSaved) SharedPreferences.setMockInitialValues({});
   final fake = repo ?? _FakeRepo();
   await tester.pumpWidget(
     ProviderScope(
@@ -1201,6 +1204,93 @@ void main() {
         expect(find.text('Waiting for Joy Silks to confirm.'), findsOneWidget);
       },
     );
+
+    group('tab counts are what is new since the customer last looked', () {
+      /// The tab's count pill, or null when the tab shows none.
+      String? countOn(WidgetTester tester, String tab) {
+        final texts = tester
+            .widgetList<Text>(
+              find.descendant(
+                of: find.byKey(ValueKey('my-marketplace-tab-$tab')),
+                matching: find.byType(Text),
+              ),
+            )
+            .map((t) => t.data ?? t.textSpan?.toPlainText() ?? '')
+            .join(' ');
+        // Whole numbers only: the "2" in "B2B" is not a count.
+        return RegExp(r'\b(\d+)\b').firstMatch(texts)?.group(1);
+      }
+
+      _FakeRepo repoWith(List<MarketplaceOrder> orders) {
+        final repo = _FakeRepo()..requests = [testRequest()];
+        for (final o in orders) {
+          repo.orders[o.id] = o;
+        }
+        repo.counts = [
+          MarketplaceStatusCount(status: 'Placed', count: orders.length),
+        ];
+        return repo;
+      }
+
+      testWidgets('first visit counts everything; the next shows none', (
+        tester,
+      ) async {
+        final repo = repoWith([testOrder(id: 'o-1'), testOrder(id: 'o-2')]);
+        await _pump(tester, const CustomerMarketplaceOrdersTab(), repo: repo);
+        expect(countOn(tester, 'products'), '2', reason: 'never opened yet');
+        expect(countOn(tester, 'b2b'), '1');
+
+        // Left and opened again: Products was on screen, B2B was not.
+        await tester.pumpWidget(const SizedBox());
+        await _pump(
+          tester,
+          const CustomerMarketplaceOrdersTab(),
+          repo: repo,
+          keepSaved: true,
+        );
+        expect(countOn(tester, 'products'), isNull);
+        expect(countOn(tester, 'b2b'), '1', reason: 'that tab was not opened');
+
+        // Opening B2B clears it for the next visit too.
+        await tester.tap(find.byKey(const ValueKey('my-marketplace-tab-b2b')));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+        await _pump(
+          tester,
+          const CustomerMarketplaceOrdersTab(),
+          repo: repo,
+          keepSaved: true,
+        );
+        expect(countOn(tester, 'b2b'), isNull);
+      });
+
+      testWidgets('a new or moved order after that counts as 1', (
+        tester,
+      ) async {
+        final repo = repoWith([testOrder(id: 'o-1')]);
+        await _pump(tester, const CustomerMarketplaceOrdersTab(), repo: repo);
+        await tester.pumpWidget(const SizedBox());
+
+        final newer = testOrder(
+          id: 'o-2',
+          status: 'Cancelled',
+          cancelledAt: DateTime(2026, 11, 19),
+        );
+        repo
+          ..orders[newer.id] = newer
+          ..counts = const [
+            MarketplaceStatusCount(status: 'Placed', count: 1),
+            MarketplaceStatusCount(status: 'Cancelled', count: 1),
+          ];
+        await _pump(
+          tester,
+          const CustomerMarketplaceOrdersTab(),
+          repo: repo,
+          keepSaved: true,
+        );
+        expect(countOn(tester, 'products'), '1');
+      });
+    });
 
     testWidgets('B2B requests: accepted without a plan holds the number back', (
       tester,

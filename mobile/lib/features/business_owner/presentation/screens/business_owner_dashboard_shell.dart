@@ -1,3 +1,4 @@
+import 'package:zuno/features/business_plan/presentation/store_checkout.dart';
 import 'package:zuno/core/utils/formatting.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -163,6 +164,10 @@ class _BusinessOwnerDashboardShellState
 
   @override
   Widget build(BuildContext context) {
+    // Kept alive while the business uses the app: a plan or fee paid in the store but not applied
+    // yet (the app closed mid-way) is applied as soon as the store hands it back.
+    ref.watch(storeCheckoutProvider);
+
     /// Four destinations, not five: the profile is reached from a card on the home tab, since it
     /// is set up once and rarely returned to — unlike these, which are worked in all day.
     final tabs = <Widget>[

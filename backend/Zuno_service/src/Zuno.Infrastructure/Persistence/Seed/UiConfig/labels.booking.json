@@ -89,6 +89,7 @@
       "MarketplaceOrderCancelled": { "label": "Marketplace order cancelled", "icon": "cancel_outlined", "sort": 38 },
       "MarketplaceB2BRequested": { "label": "B2B request", "icon": "storefront_outlined", "sort": 39 },
       "MarketplaceB2BAnswered": { "label": "B2B request answered", "icon": "mark_email_read_outlined", "sort": 40 },
+      "RenewalDue": { "label": "Renewal due", "icon": "event_repeat_outlined", "sort": 41 },
       "*": { "label": "Notification", "icon": "notifications_outlined" }
     },
     "VerificationStatus": {

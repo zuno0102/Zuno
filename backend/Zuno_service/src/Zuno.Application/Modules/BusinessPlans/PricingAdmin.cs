@@ -35,6 +35,12 @@ public class AdminPlanDto
     public bool IsActive { get; set; }
 
     public short SortOrder { get; set; }
+
+    public string? PlayProductId { get; set; }
+
+    public string? AppStoreProductId { get; set; }
+
+    public string? DisplayAppPrice { get; set; }
 }
 
 /// <summary>A full-time hiring post option as the Super Admin edits it.</summary>
@@ -51,6 +57,12 @@ public class AdminHiringPlanDto
     public bool IsActive { get; set; }
 
     public short SortOrder { get; set; }
+
+    public string? PlayProductId { get; set; }
+
+    public string? AppStoreProductId { get; set; }
+
+    public string? DisplayAppPrice { get; set; }
 }
 
 public class PricingDto
@@ -67,11 +79,13 @@ public record GetPricingQuery : IRequest<PricingDto>;
 /// Basic plan's limit is changed here too. A new price applies to purchases started after it.
 /// </summary>
 public record UpdatePlanCommand(
-    Guid Id, string Name, decimal Price, int? DurationDays, int? MaxLiveListings, bool IsActive, short SortOrder) : IRequest<AdminPlanDto>;
+    Guid Id, string Name, decimal Price, int? DurationDays, int? MaxLiveListings, bool IsActive, short SortOrder,
+    string? PlayProductId = null, string? AppStoreProductId = null, string? DisplayAppPrice = null) : IRequest<AdminPlanDto>;
 
 /// <summary>Adds (no <see cref="Id"/>) or changes a full-time hiring post option.</summary>
 public record SaveHiringPlanCommand(
-    Guid? Id, string Name, decimal Amount, int ListingDays, bool IsActive, short SortOrder) : IRequest<AdminHiringPlanDto>;
+    Guid? Id, string Name, decimal Amount, int ListingDays, bool IsActive, short SortOrder,
+    string? PlayProductId = null, string? AppStoreProductId = null, string? DisplayAppPrice = null) : IRequest<AdminHiringPlanDto>;
 
 public class UpdatePlanCommandValidator : AbstractValidator<UpdatePlanCommand>
 {
@@ -82,6 +96,9 @@ public class UpdatePlanCommandValidator : AbstractValidator<UpdatePlanCommand>
         RuleFor(x => x.Price).InclusiveBetween(0m, 1_000_000m);
         RuleFor(x => x.DurationDays).InclusiveBetween(1, 3660).When(x => x.DurationDays is not null);
         RuleFor(x => x.MaxLiveListings).InclusiveBetween(0, 10_000).When(x => x.MaxLiveListings is not null);
+        RuleFor(x => x.PlayProductId).Must(StoreProductIds.IsValid).WithMessage(StoreProductIds.Rule);
+        RuleFor(x => x.AppStoreProductId).Must(StoreProductIds.IsValid).WithMessage(StoreProductIds.Rule);
+        RuleFor(x => x.DisplayAppPrice).MaximumLength(30);
     }
 }
 
@@ -92,6 +109,9 @@ public class SaveHiringPlanCommandValidator : AbstractValidator<SaveHiringPlanCo
         RuleFor(x => x.Name).NotEmpty().MaximumLength(60);
         RuleFor(x => x.Amount).InclusiveBetween(0m, 1_000_000m);
         RuleFor(x => x.ListingDays).InclusiveBetween(1, 3660);
+        RuleFor(x => x.PlayProductId).Must(StoreProductIds.IsValid).WithMessage(StoreProductIds.Rule);
+        RuleFor(x => x.AppStoreProductId).Must(StoreProductIds.IsValid).WithMessage(StoreProductIds.Rule);
+        RuleFor(x => x.DisplayAppPrice).MaximumLength(30);
     }
 }
 
@@ -131,6 +151,9 @@ public class PricingAdminHandlers(IApplicationDbContext dbContext) :
         plan.MaxLiveListings = plan.IsDefault ? request.MaxLiveListings : plan.MaxLiveListings;
         plan.IsActive = request.IsActive;
         plan.SortOrder = request.SortOrder;
+        plan.PlayProductId = StoreProductIds.Clean(request.PlayProductId);
+        plan.AppStoreProductId = StoreProductIds.Clean(request.AppStoreProductId);
+        plan.DisplayAppPrice = string.IsNullOrWhiteSpace(request.DisplayAppPrice) ? null : request.DisplayAppPrice.Trim();
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToDto(plan);
     }
@@ -154,6 +177,9 @@ public class PricingAdminHandlers(IApplicationDbContext dbContext) :
         plan.ListingDays = request.ListingDays;
         plan.IsActive = request.IsActive;
         plan.SortOrder = request.SortOrder;
+        plan.PlayProductId = StoreProductIds.Clean(request.PlayProductId);
+        plan.AppStoreProductId = StoreProductIds.Clean(request.AppStoreProductId);
+        plan.DisplayAppPrice = string.IsNullOrWhiteSpace(request.DisplayAppPrice) ? null : request.DisplayAppPrice.Trim();
         await dbContext.SaveChangesAsync(cancellationToken);
         return ToDto(plan);
     }
@@ -173,6 +199,9 @@ public class PricingAdminHandlers(IApplicationDbContext dbContext) :
         IsDefault = p.IsDefault,
         IsActive = p.IsActive,
         SortOrder = p.SortOrder,
+        PlayProductId = p.PlayProductId,
+        AppStoreProductId = p.AppStoreProductId,
+        DisplayAppPrice = p.DisplayAppPrice,
     };
 
     private static AdminHiringPlanDto ToDto(VacancyFeePlan p) => new()
@@ -183,6 +212,9 @@ public class PricingAdminHandlers(IApplicationDbContext dbContext) :
         ListingDays = p.ListingDays,
         IsActive = p.IsActive,
         SortOrder = p.SortOrder,
+        PlayProductId = p.PlayProductId,
+        AppStoreProductId = p.AppStoreProductId,
+        DisplayAppPrice = p.DisplayAppPrice,
     };
 }
 
@@ -230,4 +262,17 @@ public class GivePlanCommandHandler(IApplicationDbContext dbContext, PlanReconci
         await reconciler.StartAsync(given, null, clock.UtcNow, cancellationToken);
         return new GivenPlanDto(business.Id, business.BusinessName, given.PlanName, given.EndsAt);
     }
+}
+
+/// <summary>Store product ids: Google Play allows lower-case letters, digits, dots and underscores.</summary>
+public static partial class StoreProductIds
+{
+    public const string Rule = "A store product id uses lower-case letters, digits, dots and underscores, starting with a letter or digit.";
+
+    public static bool IsValid(string? id) => string.IsNullOrWhiteSpace(id) || Pattern().IsMatch(id.Trim());
+
+    public static string? Clean(string? id) => string.IsNullOrWhiteSpace(id) ? null : id.Trim();
+
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[a-z0-9][a-z0-9._]{0,99}$")]
+    private static partial System.Text.RegularExpressions.Regex Pattern();
 }

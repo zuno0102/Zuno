@@ -43,6 +43,9 @@ class PlanOfferModel {
     this.includesService = false,
     this.includesRent = false,
     this.includesMarketplace = false,
+    this.playProductId,
+    this.appStoreProductId,
+    this.displayAppPrice,
   });
 
   factory PlanOfferModel.fromJson(Map<String, dynamic> json) =>
@@ -57,6 +60,9 @@ class PlanOfferModel {
   final bool includesService;
   final bool includesRent;
   final bool includesMarketplace;
+  final String? playProductId;
+  final String? appStoreProductId;
+  final String? displayAppPrice;
 
   PlanOffer toEntity() => PlanOffer(
     id: id,
@@ -70,6 +76,9 @@ class PlanOfferModel {
       rent: includesRent,
       marketplace: includesMarketplace,
     ),
+    playProductId: playProductId,
+    appStoreProductId: appStoreProductId,
+    displayAppPrice: displayAppPrice,
   );
 }
 
@@ -86,6 +95,8 @@ class BusinessPlanModel {
     this.areas = const [],
     this.pausedCount = 0,
     this.plans = const [],
+    this.googlePlayBilling = false,
+    this.appStoreBilling = false,
   });
 
   factory BusinessPlanModel.fromJson(Map<String, dynamic> json) =>
@@ -101,6 +112,8 @@ class BusinessPlanModel {
   final List<AreaUsageModel> areas;
   final int pausedCount;
   final List<PlanOfferModel> plans;
+  final bool googlePlayBilling;
+  final bool appStoreBilling;
 
   BusinessPlan toEntity() => BusinessPlan(
     planName: planName,
@@ -124,6 +137,8 @@ class BusinessPlanModel {
     ],
     pausedCount: pausedCount,
     offers: [for (final p in plans) p.toEntity()],
+    googlePlayBilling: googlePlayBilling,
+    appStoreBilling: appStoreBilling,
   );
 }
 

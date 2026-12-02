@@ -227,6 +227,7 @@ RentalOrderMessageModel _$RentalOrderMessageModelFromJson(
   readAt: json['readAt'] == null
       ? null
       : DateTime.parse(json['readAt'] as String),
+  senderUserId: json['senderUserId'] as String?,
 );
 
 RentalOrderPaymentModel _$RentalOrderPaymentModelFromJson(

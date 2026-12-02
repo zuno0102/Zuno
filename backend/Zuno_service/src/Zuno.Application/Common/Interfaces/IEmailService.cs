@@ -15,4 +15,7 @@ public interface IEmailService
     Task SendBookingCreatedEmailAsync(string toEmail, string serviceName, CancellationToken cancellationToken);
 
     Task SendBookingCompletedEmailAsync(string toEmail, string businessName, CancellationToken cancellationToken);
+
+    /// <summary>To a Super Admin: something Zuno pays for is due for renewal. <paramref name="url"/> is where to renew it.</summary>
+    Task SendRenewalReminderAsync(string toEmail, string itemName, string message, string? url, CancellationToken cancellationToken);
 }

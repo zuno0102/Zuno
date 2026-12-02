@@ -74,6 +74,22 @@ class VacancyRemoteDataSource {
     }),
   );
 
+  /// A listing fee bought in the Android or iPhone app: the store's receipt.
+  Future<VacancyModel> confirmStorePayment(
+    String id, {
+    required String feePlanId,
+    required String channel,
+    required String productId,
+    required String token,
+  }) async => VacancyModel.fromJson(
+    await _send('POST', ApiConstants.storeVacancyPaymentPath(id), {
+      'feePlanId': feePlanId,
+      'channel': channel,
+      'productId': productId,
+      'token': token,
+    }),
+  );
+
   Future<VacancyModel> confirmPayment(
     String id, {
     String? paymentId,

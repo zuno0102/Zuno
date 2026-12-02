@@ -85,6 +85,9 @@ public class Vacancy : BaseEntity
 
     public string? LastPaymentId { get; set; }
 
+    /// <summary>Where the last listing fee was paid: Razorpay on the website, or an app store.</summary>
+    public PaymentChannel LastPaymentChannel { get; set; } = PaymentChannel.Razorpay;
+
     /// <summary>How many times the listing has been paid for. Part of each order's idempotency key.</summary>
     public int PaidCount { get; set; }
 

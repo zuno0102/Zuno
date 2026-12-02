@@ -26,7 +26,7 @@ public class CustomerRentalTests : IDisposable
 
     private CustomerRentalOrderHandlers Orders => new(_rent.User, _rent.Db, _directory, _rent.Settings, TimeProvider.System, _rent.Notifier);
 
-    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings, _rent.Notifier);
+    private RentalOrderMessageHandlers Messages => new(_rent.User, _rent.Db, TimeProvider.System, _rent.Settings, _rent.Notifier, _rent.Blocks);
 
     private async Task<Guid> ItemAsync(string name, int quantity = 2000, bool available = true, Action<Application.Items.CreateRentalItemCommand>? change = null)
     {
@@ -423,6 +423,28 @@ public class CustomerRentalTests : IDisposable
         sentOut.Kind.Should().Be("RentalOrderUpdated");
         sentOut.Title.Should().Be("Your rental is on its way");
         sentOut.TargetId.Should().Be(order.Id);
+    }
+
+    [Fact]
+    public async Task After_a_block_neither_side_can_message_and_nobody_is_told()
+    {
+        await VerifyAsync(TestRent.OwnerA);
+        var chairs = await ItemAsync("Plastic chair");
+        AsCustomer();
+        var order = await Orders.Handle(Book(chairs, 10), default);
+        _rent.Notifier.Sent.Clear();
+        _rent.Blocks.Pairs.Add((TestRent.OwnerA, CustomerC));
+
+        await FluentActions.Awaiting(() => Messages.Handle(
+                new SendMyRentalOrderMessageCommand { RentalOrderId = order.Id, Body = "Hello?" }, default))
+            .Should().ThrowAsync<DomainException>().WithMessage("You can't send messages in this conversation.");
+        _rent.As(TestRent.OwnerA);
+        await FluentActions.Awaiting(() => Messages.Handle(
+                new SendRentalOrderMessageCommand { RentalOrderId = order.Id, Body = "Hi" }, default))
+            .Should().ThrowAsync<DomainException>();
+
+        (await _rent.Db.RentalOrderMessages.CountAsync()).Should().Be(0);
+        _rent.Notifier.Sent.Should().BeEmpty();
     }
 
     [Fact]

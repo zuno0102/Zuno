@@ -11,6 +11,7 @@ class MarketplaceCard {
     required this.tradeType,
     required this.districtName,
     required this.businessName,
+    this.ownerUserId,
     this.subCategoryName,
     this.price,
     this.originalPrice,
@@ -54,6 +55,9 @@ class MarketplaceCard {
   final String? area;
   final String districtName;
   final String businessName;
+
+  /// The seller's account: what a report names, and how a customer's blocks hide their posts.
+  final String? ownerUserId;
   final DateTime? startsAt;
   final DateTime? endsAt;
   final double? latitude;
@@ -101,6 +105,7 @@ class MarketplaceCard {
     area: area,
     districtName: districtName,
     businessName: businessName,
+    ownerUserId: ownerUserId,
     startsAt: startsAt,
     endsAt: endsAt,
     latitude: latitude,

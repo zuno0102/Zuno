@@ -12,6 +12,8 @@ class VacancyOptionsModel {
     this.feePlans = const [],
     this.allowedFileExtensions = const [],
     this.maxFileSizeBytes = 0,
+    this.googlePlayBilling = false,
+    this.appStoreBilling = false,
   });
 
   factory VacancyOptionsModel.fromJson(Map<String, dynamic> json) =>
@@ -21,6 +23,8 @@ class VacancyOptionsModel {
   final List<VacancyFeePlanModel> feePlans;
   final List<String> allowedFileExtensions;
   final int maxFileSizeBytes;
+  final bool googlePlayBilling;
+  final bool appStoreBilling;
 
   VacancyOptions toEntity() => VacancyOptions(
     jobTypes: jobTypes
@@ -39,11 +43,16 @@ class VacancyOptionsModel {
             name: p.name,
             amount: p.amount,
             listingDays: p.listingDays,
+            playProductId: p.playProductId,
+            appStoreProductId: p.appStoreProductId,
+            displayAppPrice: p.displayAppPrice,
           ),
         )
         .toList(),
     allowedFileExtensions: allowedFileExtensions,
     maxFileSizeBytes: maxFileSizeBytes,
+    googlePlayBilling: googlePlayBilling,
+    appStoreBilling: appStoreBilling,
   );
 }
 
@@ -70,6 +79,9 @@ class VacancyFeePlanModel {
     required this.name,
     required this.amount,
     required this.listingDays,
+    this.playProductId,
+    this.appStoreProductId,
+    this.displayAppPrice,
   });
 
   factory VacancyFeePlanModel.fromJson(Map<String, dynamic> json) =>
@@ -79,6 +91,9 @@ class VacancyFeePlanModel {
   final String name;
   final double amount;
   final int listingDays;
+  final String? playProductId;
+  final String? appStoreProductId;
+  final String? displayAppPrice;
 }
 
 @JsonSerializable(createToJson: false)

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:zuno/core/constants/api_constants.dart';
 import 'package:zuno/core/network/dio_error_mapper.dart';
+import 'package:zuno/core/store_billing/store_purchaser.dart';
 import 'package:zuno/features/business_plan/data/business_plan_models.dart';
 import 'package:zuno/features/business_plan/domain/business_plan.dart';
 
@@ -16,6 +17,14 @@ abstract interface class BusinessPlanRepository {
     String subscriptionId, {
     String? paymentId,
     String? signature,
+  });
+
+  /// A plan bought in the Android or iPhone app: the store's receipt, checked by the server.
+  Future<BusinessPlan> confirmStorePurchase({
+    required String planId,
+    required StoreChannel channel,
+    required String productId,
+    required String token,
   });
 }
 
@@ -50,6 +59,25 @@ class BusinessPlanRepositoryImpl implements BusinessPlanRepository {
     final response = await _dio.post<Map<String, dynamic>>(
       ApiConstants.businessPlanConfirmPath(subscriptionId),
       data: {'providerPaymentId': paymentId, 'signature': signature},
+    );
+    return BusinessPlanModel.fromJson(response.data!).toEntity();
+  });
+
+  @override
+  Future<BusinessPlan> confirmStorePurchase({
+    required String planId,
+    required StoreChannel channel,
+    required String productId,
+    required String token,
+  }) => _run(() async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      ApiConstants.businessPlanStorePurchasePath,
+      data: {
+        'planId': planId,
+        'channel': channel.apiName,
+        'productId': productId,
+        'token': token,
+      },
     );
     return BusinessPlanModel.fromJson(response.data!).toEntity();
   });

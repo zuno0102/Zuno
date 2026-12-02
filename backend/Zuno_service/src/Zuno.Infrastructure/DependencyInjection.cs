@@ -13,6 +13,7 @@ using Zuno.Infrastructure.Persistence.Interceptors;
 using Zuno.Infrastructure.Repositories;
 using Zuno.Infrastructure.Resilience;
 using Zuno.Infrastructure.Services;
+using Zuno.Infrastructure.StoreBilling;
 
 namespace Zuno.Infrastructure;
 
@@ -254,6 +255,26 @@ public static class DependencyInjection
         });
         services.AddScoped<IAreaListings, AreaListingsClient>();
         services.AddHostedService<PlanExpiryService>();
+
+        // Reminds the Super Admins before the domain, servers and other paid services fall due.
+        services.AddHostedService<RenewalReminderService>();
+
+        // In-app purchases of plans and fees (Google Play, App Store). Each store is off until its
+        // settings exist; the website keeps Razorpay either way.
+        services.AddOptions<StoreBillingSettings>().Bind(configuration.GetSection(StoreBillingSettings.SectionName));
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddHttpClient(nameof(GooglePlayReceipts), client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddSingleton<IGooglePlayReceipts>(sp => new GooglePlayReceipts(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(nameof(GooglePlayReceipts)),
+            sp.GetRequiredService<IOptions<StoreBillingSettings>>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<GooglePlayReceipts>>()));
+        services.AddSingleton<IAppStoreReceipts>(sp => new AppStoreReceipts(
+            sp.GetRequiredService<IOptions<StoreBillingSettings>>(),
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AppStoreReceipts>>(),
+            AppleRootCertificate.Load()));
+        services.AddHostedService<GooglePlayRefundService>();
         services.AddScoped<IBusinessTrustService, BusinessTrustService>();
         services.AddScoped<IBookingWageService, BookingWageService>();
         services.AddScoped<IWorkerEarningsService, WorkerEarningsService>();

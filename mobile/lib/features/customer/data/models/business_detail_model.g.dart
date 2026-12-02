@@ -10,6 +10,7 @@ BusinessDetailModel _$BusinessDetailModelFromJson(Map<String, dynamic> json) =>
     BusinessDetailModel(
       id: json['id'] as String,
       businessName: json['businessName'] as String,
+      userId: json['userId'] as String?,
       services: (json['services'] as List<dynamic>)
           .map((e) => CustomerServiceModel.fromJson(e as Map<String, dynamic>))
           .toList(),

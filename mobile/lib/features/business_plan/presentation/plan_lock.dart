@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:zuno/core/error/app_exceptions.dart';
 import 'package:zuno/core/router/push_screen.dart';
+import 'package:zuno/core/store_billing/store_purchaser_provider.dart';
 import 'package:zuno/core/utils/formatting.dart';
 import 'package:zuno/features/business_plan/domain/business_plan.dart';
 import 'package:zuno/features/business_plan/presentation/business_plan_providers.dart';
@@ -50,7 +51,7 @@ Future<void> showPlanLockSheet(
   _PlanLockSheet(area: area, reason: reason, plan: plan),
 );
 
-class _PlanLockSheet extends StatelessWidget {
+class _PlanLockSheet extends ConsumerWidget {
   const _PlanLockSheet({required this.area, this.reason, this.plan});
 
   final ListingArea area;
@@ -58,7 +59,9 @@ class _PlanLockSheet extends StatelessWidget {
   final BusinessPlan? plan;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    // The website's price shows on the website only; the apps sell at the store's price.
+    final onWebsite = ref.watch(storeChannelProvider) == null;
     final theme = Theme.of(context);
     final cheapest = plan?.cheapestFor(area);
     return SafeArea(
@@ -102,12 +105,16 @@ class _PlanLockSheet extends StatelessWidget {
                   subtitle: Text(
                     'Unlimited ${area.label.toLowerCase()} listings',
                   ),
-                  trailing: Text(
-                    '${rupees(cheapest.price)}/mo',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
+                  // The website's price, so the website only: the apps sell at the store's own
+                  // price, shown on the plans screen.
+                  trailing: !onWebsite
+                      ? null
+                      : Text(
+                          '${rupees(cheapest.price)}/mo',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                 ),
               ),
             ],

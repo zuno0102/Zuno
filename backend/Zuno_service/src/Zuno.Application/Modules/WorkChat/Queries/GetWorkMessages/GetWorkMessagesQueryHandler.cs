@@ -72,6 +72,7 @@ public class GetWorkMessagesQueryHandler(
                 SenderRole = m.SenderRole.ToString(),
                 IsMine = m.SenderRole == reader.Role,
                 SenderName = senderNames.GetValueOrDefault(m.SenderUserId, string.Empty),
+                SenderUserId = m.SenderUserId,
                 Body = m.Body,
                 SentAt = m.CreatedDate,
                 ReadAt = m.ReadAt,

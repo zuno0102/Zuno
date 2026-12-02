@@ -228,7 +228,7 @@ public class RentalPaymentHandlers(
         // must not let the same order go at that moment.
         await dbContext.WithItemLockAsync(itemId, async () =>
         {
-            var order = await dbContext.RentalOrders.Include(o => o.RentalItem).FirstAsync(o => o.Id == request.Id, cancellationToken);
+            var order = await dbContext.OrderWithItemAsync(request.Id, cancellationToken);
             var paid = await dbContext.NetPaidAsync(order.Id, cancellationToken);
 
             if (request.IsRefund)
@@ -297,7 +297,7 @@ public class RentalPaymentHandlers(
             throw new DomainException("Online payment is not available just now. Pay the business directly — cash or UPI.");
         }
 
-        var order = await dbContext.RentalOrders.AsNoTracking().Include(o => o.RentalItem).FirstAsync(o => o.Id == request.Id, cancellationToken);
+        var order = await dbContext.OrderWithItemAsync(request.Id, cancellationToken, track: false);
         var paid = await dbContext.NetPaidAsync(order.Id, cancellationToken);
         var awaiting = order.Status == RentalOrderStatus.AwaitingAdvance;
 
@@ -376,7 +376,7 @@ public class RentalPaymentHandlers(
                 return true;
             }
 
-            var order = await dbContext.RentalOrders.Include(o => o.RentalItem).FirstAsync(o => o.Id == checkout.RentalOrderId, cancellationToken);
+            var order = await dbContext.OrderWithItemAsync(checkout.RentalOrderId, cancellationToken);
             var paid = await dbContext.NetPaidAsync(order.Id, cancellationToken);
 
             // The money moved, so it is recorded whatever the order's state — a lapsed booking shows it as a refund due.
@@ -512,7 +512,7 @@ public class RentalPaymentHandlers(
             var done = await dbContext.WithItemLockAsync(candidate.RentalItemId, async () =>
             {
                 // Looked at again under the lock: the advance may have come in a moment ago.
-                var order = await dbContext.RentalOrders.Include(o => o.RentalItem).FirstAsync(o => o.Id == candidate.Id, cancellationToken);
+                var order = await dbContext.OrderWithItemAsync(candidate.Id, cancellationToken);
                 if (order.Status != RentalOrderStatus.AwaitingAdvance || order.HoldUntil > now)
                 {
                     return false;
