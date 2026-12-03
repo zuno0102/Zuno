@@ -60,36 +60,4 @@ abstract interface class MarketplaceRepository {
 
   /// Refreshes the business's name and verification from its Service profile.
   Future<MarketplaceBusiness> syncProfile();
-
-  /// The super admin's view: every category, switched off or not.
-  Future<List<MarketplaceCategory>> getAllCategories();
-
-  Future<MarketplaceCategory> createCategory(MarketplaceCategoryInput input);
-
-  Future<MarketplaceCategory> updateCategory(
-    String id,
-    MarketplaceCategoryInput input,
-  );
-
-  Future<MarketplaceCategory> createSubCategory(
-    String categoryId,
-    MarketplaceSubCategoryInput input,
-  );
-
-  Future<MarketplaceCategory> updateSubCategory(
-    String categoryId,
-    String subId,
-    MarketplaceSubCategoryInput input,
-  );
-
-  Future<MarketplaceCategory> createField(
-    String categoryId,
-    MarketplaceFieldInput input,
-  );
-
-  Future<MarketplaceCategory> updateField(
-    String categoryId,
-    String fieldId,
-    MarketplaceFieldInput input,
-  );
 }

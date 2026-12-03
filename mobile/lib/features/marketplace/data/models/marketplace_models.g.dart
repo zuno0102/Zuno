@@ -269,13 +269,6 @@ MarketplaceOptionsModel _$MarketplaceOptionsModelFromJson(
       .toList(),
   imageSlots: (json['imageSlots'] as num).toInt(),
   maxFoodOfferHours: (json['maxFoodOfferHours'] as num).toInt(),
-  tradeModes:
-      (json['tradeModes'] as List<dynamic>?)
-          ?.map(
-            (e) => MarketplaceOptionModel.fromJson(e as Map<String, dynamic>),
-          )
-          .toList() ??
-      const [],
   conditions:
       (json['conditions'] as List<dynamic>?)
           ?.map(

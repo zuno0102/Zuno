@@ -55,7 +55,7 @@ final class MarketplaceSeenProvider
   MarketplaceSeen create() => MarketplaceSeen();
 }
 
-String _$marketplaceSeenHash() => r'e4d3c25047d6b7f2dcb08efbd981d46c286726ab';
+String _$marketplaceSeenHash() => r'ee47ccf1b566baaafe3a2945ea35cfca7cfda8ac';
 
 /// How far the customer has looked down each list: the newest activity time they have had on
 /// screen, per signed-in account, kept on this device.

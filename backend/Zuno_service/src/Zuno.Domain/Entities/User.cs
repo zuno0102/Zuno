@@ -32,6 +32,17 @@ public class User : BaseEntity
 
     public DateTimeOffset? LockoutEndDate { get; set; }
 
+    /// <summary>A Super Admin's authenticator-app secret, encrypted. Null until two-step sign-in is set up.</summary>
+    public string? TwoFactorSecret { get; set; }
+
+    public DateTimeOffset? TwoFactorEnabledAt { get; set; }
+
+    /// <summary>Wrong codes in a row at the second step; reset by a right one.</summary>
+    public short FailedTwoFactorAttempts { get; set; }
+
+    /// <summary>The last 30-second step a code was accepted for, so one code can't be used twice.</summary>
+    public long TwoFactorLastStep { get; set; }
+
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 
     public ICollection<Address> Addresses { get; set; } = new List<Address>();

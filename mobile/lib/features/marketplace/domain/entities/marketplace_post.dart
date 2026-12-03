@@ -631,7 +631,6 @@ class MarketplaceOptions {
     required this.kinds,
     required this.statuses,
     required this.imageSlots,
-    this.tradeModes = const [],
     this.conditions = const [],
     required this.maxFoodOfferHours,
     required this.maxAdDays,
@@ -671,9 +670,6 @@ class MarketplaceOptions {
   final List<MarketplaceOption> kinds;
   final List<MarketplaceOption> statuses;
 
-  /// How a category may sell, named for the super admin.
-  final List<MarketplaceOption> tradeModes;
-
   /// New and Used, with the line under each on the post form.
   final List<MarketplaceOption> conditions;
   final int imageSlots;
@@ -708,97 +704,6 @@ class MarketplaceBusiness {
   final String name;
   final bool isVerified;
   final bool isKnown;
-}
-
-/// A main category as the super admin saves it.
-class MarketplaceCategoryInput {
-  const MarketplaceCategoryInput({
-    required this.name,
-    required this.kind,
-    required this.tradeMode,
-    required this.displayOrder,
-    required this.isActive,
-    this.shortName,
-    this.description,
-    this.iconName,
-    this.tracksStock = false,
-  });
-
-  final String name;
-  final bool tracksStock;
-  final String? shortName;
-  final String? description;
-  final String? iconName;
-  final String kind;
-  final String tradeMode;
-  final int displayOrder;
-  final bool isActive;
-
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'shortName': shortName,
-    'description': description,
-    'iconName': iconName,
-    'kind': kind,
-    'tradeMode': tradeMode,
-    'tracksStock': tracksStock,
-    'displayOrder': displayOrder,
-    'isActive': isActive,
-  };
-}
-
-/// A sub-category as the super admin saves it.
-class MarketplaceSubCategoryInput {
-  const MarketplaceSubCategoryInput({
-    required this.name,
-    required this.displayOrder,
-    required this.isActive,
-  });
-
-  final String name;
-  final int displayOrder;
-  final bool isActive;
-
-  Map<String, dynamic> toJson() => {
-    'name': name,
-    'displayOrder': displayOrder,
-    'isActive': isActive,
-  };
-}
-
-/// A category's detail as the super admin saves it.
-class MarketplaceFieldInput {
-  const MarketplaceFieldInput({
-    required this.label,
-    required this.fieldType,
-    required this.options,
-    required this.isRequired,
-    required this.displayOrder,
-    required this.isActive,
-    this.subCategoryId,
-    this.unit,
-  });
-
-  /// Ask it only under this sub-category; null asks it everywhere in the category.
-  final String? subCategoryId;
-  final String label;
-  final String fieldType;
-  final List<String> options;
-  final String? unit;
-  final bool isRequired;
-  final int displayOrder;
-  final bool isActive;
-
-  Map<String, dynamic> toJson() => {
-    'subCategoryId': subCategoryId,
-    'label': label,
-    'fieldType': fieldType,
-    'options': options,
-    'unit': unit,
-    'isRequired': isRequired,
-    'displayOrder': displayOrder,
-    'isActive': isActive,
-  };
 }
 
 /// How long each text on the Marketplace forms may be, as the server checks it — sent with the

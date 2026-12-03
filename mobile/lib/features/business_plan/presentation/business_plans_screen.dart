@@ -90,7 +90,9 @@ class _BusinessPlansScreenState extends ConsumerState<BusinessPlansScreen> {
                     child: _OfferCard(
                       offer: offer,
                       price: _priceOf(plan, offer, products),
-                      appPriceNote: _channel == null
+                      // "₹749 in the apps" is a comparison for the website only; the APK is
+                      // itself an app and pays the website's price through Razorpay.
+                      appPriceNote: _channel == null && kIsWeb
                           ? offer.displayAppPrice
                           : null,
                       saving: _channel == null && offer.isAnnual

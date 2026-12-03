@@ -90,7 +90,10 @@ builder.Services.AddCors(options =>
         }
         else
         {
-            var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+            // The app's website (AllowedOrigins, set per host) plus the separate Super Admin site.
+            var allowedOrigins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+                .Concat(builder.Configuration.GetSection("Cors:AdminOrigins").Get<string[]>() ?? [])
+                .Where(o => !string.IsNullOrWhiteSpace(o)).Distinct().ToArray();
             policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
         }
     });
@@ -253,6 +256,10 @@ else
 app.UseRateLimiter();
 
 app.UseAuthentication();
+
+// After sign-in is read and around authorization, so it knows who made each admin change and
+// sees the 403 that authorization answers itself for anyone not allowed.
+app.UseMiddleware<Zuno.Api.Common.AdminActionLogging>();
 app.UseAuthorization();
 
 app.MapControllers();

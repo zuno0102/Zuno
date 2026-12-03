@@ -43,8 +43,7 @@ class ApiConstants {
   static const String currentUserPath = '/api/$apiVersion/auth/me';
 
   /// Deletes the signed-in account, with the password asked again.
-  static const String deleteMyAccountPath =
-      '/api/$apiVersion/auth/me/delete';
+  static const String deleteMyAccountPath = '/api/$apiVersion/auth/me/delete';
 
   /// The signed-in account's own picture.
   static const String currentUserPhotoPath = '$currentUserPath/photo';
@@ -80,16 +79,6 @@ class ApiConstants {
   /// The customer's own location, kept in their account.
   static const String customerLocationPath =
       '/api/$apiVersion/customer/location';
-
-  /// The app owner's catalogue: the kinds of work the whole product offers.
-  static const String adminCatalogCategoriesPath =
-      '/api/$apiVersion/admin/catalog/categories';
-  static String adminCatalogCategoryPath(String id) =>
-      '$adminCatalogCategoriesPath/$id';
-  static String adminCatalogSubCategoriesPath(String categoryId) =>
-      '${adminCatalogCategoryPath(categoryId)}/sub-categories';
-  static String adminCatalogSubCategoryPath(String id) =>
-      '/api/$apiVersion/admin/catalog/sub-categories/$id';
 
   static const String businessProfilePath = '/api/$apiVersion/business/profile';
 

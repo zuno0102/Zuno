@@ -18,11 +18,6 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
   ];
 
   @override
-  Future<List<MarketplaceCategory>> getAllCategories() async => [
-    for (final c in await _remote.getCategories(all: true)) c.toEntity(),
-  ];
-
-  @override
   Future<MarketplaceOptions> getOptions() async =>
       (await _remote.getOptions()).toEntity();
 
@@ -111,50 +106,4 @@ class MarketplaceRepositoryImpl implements MarketplaceRepository {
   @override
   Future<MarketplaceBusiness> syncProfile() async =>
       (await _remote.syncProfile()).toEntity();
-
-  @override
-  Future<MarketplaceCategory> createCategory(
-    MarketplaceCategoryInput input,
-  ) async => (await _remote.saveCategory(input.toJson())).toEntity();
-
-  @override
-  Future<MarketplaceCategory> updateCategory(
-    String id,
-    MarketplaceCategoryInput input,
-  ) async => (await _remote.saveCategory(input.toJson(), id: id)).toEntity();
-
-  @override
-  Future<MarketplaceCategory> createSubCategory(
-    String categoryId,
-    MarketplaceSubCategoryInput input,
-  ) async =>
-      (await _remote.saveSubCategory(categoryId, input.toJson())).toEntity();
-
-  @override
-  Future<MarketplaceCategory> updateSubCategory(
-    String categoryId,
-    String subId,
-    MarketplaceSubCategoryInput input,
-  ) async => (await _remote.saveSubCategory(
-    categoryId,
-    input.toJson(),
-    subId: subId,
-  )).toEntity();
-
-  @override
-  Future<MarketplaceCategory> createField(
-    String categoryId,
-    MarketplaceFieldInput input,
-  ) async => (await _remote.saveField(categoryId, input.toJson())).toEntity();
-
-  @override
-  Future<MarketplaceCategory> updateField(
-    String categoryId,
-    String fieldId,
-    MarketplaceFieldInput input,
-  ) async => (await _remote.saveField(
-    categoryId,
-    input.toJson(),
-    fieldId: fieldId,
-  )).toEntity();
 }

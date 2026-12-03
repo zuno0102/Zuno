@@ -154,6 +154,15 @@ public static class DependencyInjection
             sp.GetRequiredService<TimeProvider>(),
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<FirebasePhoneProof>>()));
 
+        // The Super Admin's second sign-in step. A configured key must be a real 32-byte key: a
+        // typo found at boot, not at the moment the owner tries to sign in.
+        services.AddOptions<Zuno.Application.Common.Security.SecuritySettings>()
+            .Bind(configuration.GetSection(Zuno.Application.Common.Security.SecuritySettings.SectionName))
+            .Validate(
+                settings => string.IsNullOrWhiteSpace(settings.TwoFactorKey) || IsKey32(settings.TwoFactorKey),
+                "Security:TwoFactorKey must be 32 random bytes, base64 (e.g. from: openssl rand -base64 32).")
+            .ValidateOnStart();
+
         services.AddOptions<VacancySettings>()
             .Bind(configuration.GetSection(VacancySettings.SectionName))
             .ValidateDataAnnotations()
@@ -341,5 +350,17 @@ public static class DependencyInjection
             .AddPolicyHandler(PollyPolicies.GetCircuitBreakerPolicy());
 
         return services;
+    }
+
+    private static bool IsKey32(string base64)
+    {
+        try
+        {
+            return Convert.FromBase64String(base64).Length == 32;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
     }
 }

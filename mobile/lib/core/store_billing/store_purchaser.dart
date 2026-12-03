@@ -65,10 +65,17 @@ class StorePurchaseNotApplied implements Exception {
   String toString() => StorePurchaseMessages.notApplied;
 }
 
+/// Whether this build sells plans and fees through the app store. Only the Google Play and App
+/// Store builds set it (`--dart-define=STORE_BILLING=true`, see tools/build-play-bundle.ps1):
+/// the stores require their own billing for digital goods. Every other build (the APK shared by
+/// link, and the website) keeps Razorpay inside the business panel, which needs no store at all.
+const storeBillingBuild = bool.fromEnvironment('STORE_BILLING');
+
 /// The store this platform sells through, worked out without starting the store plugin; null on the
-/// website and desktop, and in tests unless a test asks for a store (there is no plugin there).
+/// website, desktop and any build that is not a store build, and in tests unless a test asks for a
+/// store (there is no plugin there). Null means plans and fees are paid with Razorpay.
 StoreChannel? storeChannelForPlatform() {
-  if (kIsWeb || runningUnderFlutterTest()) return null;
+  if (!storeBillingBuild || kIsWeb || runningUnderFlutterTest()) return null;
   return switch (defaultTargetPlatform) {
     TargetPlatform.android => StoreChannel.googlePlay,
     TargetPlatform.iOS => StoreChannel.appStore,

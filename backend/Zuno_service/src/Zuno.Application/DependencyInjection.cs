@@ -27,6 +27,9 @@ public static class DependencyInjection
 
         services.AddScoped<RefreshTokenFactory>();
         services.AddScoped<Modules.Authentication.PhoneCheck.PhoneCodes>();
+        services.AddScoped<Modules.AdminSecurity.AdminActionLog>();
+        services.AddScoped<Modules.AdminSecurity.AdminSignIn>();
+        services.AddScoped<Common.Security.TwoFactorSecrets>();
         services.AddScoped<IBusinessVerificationCheck, Modules.Business.Common.BusinessVerificationCheck>();
         services.AddScoped<Modules.Business.Common.BusinessApproval>();
         services.AddScoped<Modules.BusinessPlans.BusinessPlanRules>();

@@ -66,7 +66,10 @@ builder.Services.AddCors(options => options.AddPolicy(WebClientCorsPolicy, polic
     }
     else
     {
-        var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+        // The app's website (AllowedOrigins, set per host) plus the separate Super Admin site.
+        var origins = (builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [])
+            .Concat(builder.Configuration.GetSection("Cors:AdminOrigins").Get<string[]>() ?? [])
+            .Where(o => !string.IsNullOrWhiteSpace(o)).Distinct().ToArray();
         policy.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod();
     }
 }));
@@ -167,6 +170,10 @@ else
 // After sign-in is read, so a limit can count per person rather than only per address.
 app.UseAuthentication();
 app.UseRateLimiter();
+
+// Around authorization: reports who made each admin change, and the 403 authorization answers
+// itself for anyone not allowed.
+app.UseMiddleware<Zuno.Marketplace.Api.AdminActionLogging>();
 app.UseAuthorization();
 
 app.MapControllers();

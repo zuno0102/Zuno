@@ -186,14 +186,14 @@ String _$marketplaceBusinessDistrictHash() =>
     r'004f398cbc2d2fac1f1d09b044743c15c9780d92';
 
 /// The categories a business can post in, with their details. The server caches them too. Kept
-/// for the session — they change only when the super admin edits them, which reloads them — so
+/// for the session — they change only when the super admin edits them on the admin website — so
 /// opening a Marketplace screen again costs no request.
 
 @ProviderFor(marketplaceCategories)
 final marketplaceCategoriesProvider = MarketplaceCategoriesProvider._();
 
 /// The categories a business can post in, with their details. The server caches them too. Kept
-/// for the session — they change only when the super admin edits them, which reloads them — so
+/// for the session — they change only when the super admin edits them on the admin website — so
 /// opening a Marketplace screen again costs no request.
 
 final class MarketplaceCategoriesProvider
@@ -207,7 +207,7 @@ final class MarketplaceCategoriesProvider
         $FutureModifier<List<MarketplaceCategory>>,
         $FutureProvider<List<MarketplaceCategory>> {
   /// The categories a business can post in, with their details. The server caches them too. Kept
-  /// for the session — they change only when the super admin edits them, which reloads them — so
+  /// for the session — they change only when the super admin edits them on the admin website — so
   /// opening a Marketplace screen again costs no request.
   MarketplaceCategoriesProvider._()
     : super(
@@ -577,51 +577,3 @@ final class MarketplaceStockFamily extends $Family
   @override
   String toString() => r'marketplaceStockProvider';
 }
-
-/// The super admin's categories: every one, switched off or not.
-
-@ProviderFor(adminMarketplaceCategories)
-final adminMarketplaceCategoriesProvider =
-    AdminMarketplaceCategoriesProvider._();
-
-/// The super admin's categories: every one, switched off or not.
-
-final class AdminMarketplaceCategoriesProvider
-    extends
-        $FunctionalProvider<
-          AsyncValue<List<MarketplaceCategory>>,
-          List<MarketplaceCategory>,
-          FutureOr<List<MarketplaceCategory>>
-        >
-    with
-        $FutureModifier<List<MarketplaceCategory>>,
-        $FutureProvider<List<MarketplaceCategory>> {
-  /// The super admin's categories: every one, switched off or not.
-  AdminMarketplaceCategoriesProvider._()
-    : super(
-        from: null,
-        argument: null,
-        retry: null,
-        name: r'adminMarketplaceCategoriesProvider',
-        isAutoDispose: true,
-        dependencies: null,
-        $allTransitiveDependencies: null,
-      );
-
-  @override
-  String debugGetCreateSourceHash() => _$adminMarketplaceCategoriesHash();
-
-  @$internal
-  @override
-  $FutureProviderElement<List<MarketplaceCategory>> $createElement(
-    $ProviderPointer pointer,
-  ) => $FutureProviderElement(pointer);
-
-  @override
-  FutureOr<List<MarketplaceCategory>> create(Ref ref) {
-    return adminMarketplaceCategories(ref);
-  }
-}
-
-String _$adminMarketplaceCategoriesHash() =>
-    r'68c5ffc82509b98db9f33dd8c23d74719426062b';

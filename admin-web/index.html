@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Zuno Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <!-- Sign in -->
+  <div id="login">
+    <form class="login-card" id="login-form">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div class="logo" aria-hidden="true">z</div>
+        <div><b style="font-size: 20px">Zuno Admin</b><div class="dim">Super Admin sign-in</div></div>
+      </div>
+      <label class="field" for="email">Email or mobile<input id="email" autocomplete="username" required></label>
+      <label class="field" for="password">Password<input id="password" type="password" autocomplete="current-password" required></label>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <button class="btn primary" type="submit" id="login-button">Sign in</button>
+      <p class="dim" style="margin: 0">The servers may take about 30 seconds to wake up the first time.</p>
+    </form>
+    <!-- Two-step sign-in: filled by admin.js after the password is right -->
+    <div class="login-card" id="two-step" aria-live="polite" hidden></div>
+  </div>
+
+  <!-- Console -->
+  <div class="layout" id="app" hidden>
+    <nav class="side" aria-label="Admin sections">
+      <div class="brand"><div class="logo" aria-hidden="true">z</div><div><b>Zuno Admin</b><small>Super Admin console</small></div></div>
+      <button class="nav" data-view="dashboard"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg><span class="label">Dashboard</span></button>
+      <button class="nav" data-view="businesses"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/></svg><span class="label">Businesses</span><span class="badge" id="badge-businesses" hidden></span></button>
+      <button class="nav" data-view="revenue"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 15l4-4 3 3 5-6"/></svg><span class="label">Revenue</span></button>
+      <button class="nav" data-view="reports"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 21V4h11l-1 4 4 4H5"/></svg><span class="label">Reports</span><span class="badge red" id="badge-reports" hidden></span></button>
+      <div class="nav-group">Settings</div>
+      <button class="nav" data-view="prices"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span class="label">Plans and prices</span></button>
+      <button class="nav" data-view="banners"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M3 14l5-4 4 3 3-2 6 4"/></svg><span class="label">Banner plans</span><span class="badge" id="badge-banners" hidden></span></button>
+      <button class="nav" data-view="categories"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5M3 18l9 5 9-5"/></svg><span class="label">Categories</span></button>
+      <button class="nav" data-view="renewals"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg><span class="label">Renewals</span><span class="badge red" id="badge-renewals" hidden></span></button>
+      <button class="nav" data-view="activity"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="label">Activity log</span></button>
+      <button class="nav" data-view="account"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span class="label">Sign-in security</span></button>
+      <div class="side-foot">
+        <div>Signed in as <strong id="who"></strong></div>
+        <button id="logout" type="button">Sign out</button>
+      </div>
+    </nav>
+
+    <main class="content">
+      <header class="head">
+        <div><h1 id="view-title">Dashboard</h1><p id="view-subtitle"></p></div>
+        <button class="btn plain" id="refresh" type="button">Refresh</button>
+      </header>
+      <section class="view" id="view-dashboard" hidden></section>
+      <section class="view" id="view-businesses" hidden></section>
+      <section class="view" id="view-revenue" hidden></section>
+      <section class="view" id="view-reports" hidden></section>
+      <section class="view" id="view-prices" hidden></section>
+      <section class="view" id="view-banners" hidden></section>
+      <section class="view" id="view-categories" hidden></section>
+      <section class="view" id="view-renewals" hidden></section>
+      <section class="view" id="view-activity" hidden></section>
+      <section class="view" id="view-account" hidden></section>
+    </main>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" hidden><span id="toast-text"></span><button id="toast-action" type="button" hidden></button></div>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-text"></p>
+    <div class="actions">
+      <button class="btn plain" id="confirm-cancel" type="button">Cancel</button>
+      <button class="btn danger" id="confirm-ok" type="button">OK</button>
+    </div>
+  </dialog>
+
+  <script src="admin.js"></script>
+</body>
+</html>

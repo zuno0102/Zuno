@@ -15,18 +15,15 @@ class MarketplaceRemoteDataSource {
 
   final Dio _dio;
 
-  Future<List<MarketplaceCategoryModel>> getCategories({bool all = false}) =>
-      _run(() async {
-        final response = await _dio.get<List<dynamic>>(
-          all
-              ? MarketplaceApi.adminCategoriesPath
-              : MarketplaceApi.categoriesPath,
-        );
-        return [
-          for (final json in response.data!)
-            MarketplaceCategoryModel.fromJson(json as Map<String, dynamic>),
-        ];
-      });
+  Future<List<MarketplaceCategoryModel>> getCategories() => _run(() async {
+    final response = await _dio.get<List<dynamic>>(
+      MarketplaceApi.categoriesPath,
+    );
+    return [
+      for (final json in response.data!)
+        MarketplaceCategoryModel.fromJson(json as Map<String, dynamic>),
+    ];
+  });
 
   Future<MarketplaceOptionsModel> getOptions() => _run(() async {
     final response = await _dio.get<Map<String, dynamic>>(
@@ -372,58 +369,11 @@ class MarketplaceRemoteDataSource {
     return MarketplaceB2BRequestModel.fromJson(response.data!);
   });
 
-  Future<MarketplaceCategoryModel> saveCategory(
-    Map<String, dynamic> body, {
-    String? id,
-  }) => _category(
-    () => id == null
-        ? _dio.post(MarketplaceApi.adminCategoriesPath, data: body)
-        : _dio.put(MarketplaceApi.adminCategoryPath(id), data: body),
-  );
-
-  Future<MarketplaceCategoryModel> saveSubCategory(
-    String categoryId,
-    Map<String, dynamic> body, {
-    String? subId,
-  }) => _category(
-    () => subId == null
-        ? _dio.post(
-            MarketplaceApi.adminSubCategoriesPath(categoryId),
-            data: body,
-          )
-        : _dio.put(
-            MarketplaceApi.adminSubCategoryPath(categoryId, subId),
-            data: body,
-          ),
-  );
-
-  Future<MarketplaceCategoryModel> saveField(
-    String categoryId,
-    Map<String, dynamic> body, {
-    String? fieldId,
-  }) => _category(
-    () => fieldId == null
-        ? _dio.post(MarketplaceApi.adminFieldsPath(categoryId), data: body)
-        : _dio.put(
-            MarketplaceApi.adminFieldPath(categoryId, fieldId),
-            data: body,
-          ),
-  );
-
   Future<MarketplacePostModel> _post(
     Future<Response<dynamic>> Function() call,
   ) => _run(() async {
     final response = await call();
     return MarketplacePostModel.fromJson(response.data as Map<String, dynamic>);
-  });
-
-  Future<MarketplaceCategoryModel> _category(
-    Future<Response<dynamic>> Function() call,
-  ) => _run(() async {
-    final response = await call();
-    return MarketplaceCategoryModel.fromJson(
-      response.data as Map<String, dynamic>,
-    );
   });
 
   Future<MarketplaceOrderModel> _order(

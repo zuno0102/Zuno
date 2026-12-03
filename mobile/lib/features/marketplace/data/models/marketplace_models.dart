@@ -489,7 +489,6 @@ class MarketplaceOptionsModel {
     required this.statuses,
     required this.imageSlots,
     required this.maxFoodOfferHours,
-    this.tradeModes = const [],
     this.conditions = const [],
     required this.maxAdDays,
     this.maxQuantity = marketplaceDefaultMaxQuantity,
@@ -509,7 +508,6 @@ class MarketplaceOptionsModel {
 
   final List<MarketplaceOptionModel> kinds;
   final List<MarketplaceOptionModel> statuses;
-  final List<MarketplaceOptionModel> tradeModes;
   final List<MarketplaceOptionModel> conditions;
   final int imageSlots;
   final int maxFoodOfferHours;
@@ -529,7 +527,6 @@ class MarketplaceOptionsModel {
   MarketplaceOptions toEntity() => MarketplaceOptions(
     kinds: [for (final k in kinds) k.toEntity()],
     statuses: [for (final s in statuses) s.toEntity()],
-    tradeModes: [for (final t in tradeModes) t.toEntity()],
     conditions: [for (final c in conditions) c.toEntity()],
     imageSlots: imageSlots,
     maxFoodOfferHours: maxFoodOfferHours,

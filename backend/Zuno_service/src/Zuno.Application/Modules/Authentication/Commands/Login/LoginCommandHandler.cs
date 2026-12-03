@@ -5,9 +5,11 @@ using Zuno.Application.Common.Interfaces;
 using Zuno.Application.Modules.Business.Common;
 using Zuno.Application.Common.Settings;
 using Zuno.Application.Modules.Authentication.Common;
+using Zuno.Application.Modules.AdminSecurity;
 using Zuno.Application.Modules.Authentication.DTOs;
 using Zuno.Domain.Entities;
 using Zuno.Domain.Enums;
+using Zuno.Domain.Exceptions;
 
 namespace Zuno.Application.Modules.Authentication.Commands.Login;
 
@@ -20,7 +22,8 @@ public class LoginCommandHandler(
     IDateTimeProvider dateTimeProvider,
     IOptions<JwtSettings> jwtSettings,
     BusinessApproval businessApproval,
-    RefreshTokenFactory refreshTokenFactory) : IRequestHandler<LoginCommand, AuthResponseDto>
+    RefreshTokenFactory refreshTokenFactory,
+    AdminSignIn adminSignIn) : IRequestHandler<LoginCommand, AuthResponseDto>
 {
     private const short MaxFailedLoginAttempts = 5;
     private static readonly TimeSpan LockoutDuration = TimeSpan.FromMinutes(15);
@@ -44,6 +47,14 @@ public class LoginCommandHandler(
             throw new UnauthorizedAccessException("Invalid credentials.");
         }
 
+        var superAdmin = AdminSignIn.IsSuperAdmin(user);
+
+        if (user.IsLockedOut && superAdmin)
+        {
+            // The Super Admin is told when to come back; the account is known to be theirs.
+            throw new DomainException(AdminSignIn.LockedMessage(user.LockoutEndDate!.Value));
+        }
+
         if (user.IsLockedOut)
         {
             // Says neither that the account exists nor exactly when it opens again.
@@ -52,8 +63,21 @@ public class LoginCommandHandler(
 
         if (!passwordHasher.Verify(request.Password, user.PasswordHash))
         {
+            if (superAdmin)
+            {
+                // Stricter: 3 wrong passwords lock a Super Admin for 30 minutes, and each is logged.
+                await adminSignIn.WrongPasswordAsync(user, request.IpAddress, cancellationToken);
+                throw new UnauthorizedAccessException("Invalid credentials.");
+            }
+
             await RegisterFailedLoginAttemptAsync(user, cancellationToken);
             throw new UnauthorizedAccessException("Invalid credentials.");
+        }
+
+        // A Super Admin gets no tokens for a password alone: the authenticator-app code comes next.
+        if (superAdmin && adminSignIn.TwoFactorRequired)
+        {
+            return await adminSignIn.StartAsync(user, cancellationToken);
         }
 
         user.FailedLoginAttempts = 0;
@@ -78,6 +102,11 @@ public class LoginCommandHandler(
         refreshTokenRepository.Add(refreshToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (superAdmin)
+        {
+            await adminSignIn.LogAsync(user, "Signed in (two-step sign-in is switched off)", 200, request.IpAddress, cancellationToken);
+        }
 
         return new AuthResponseDto
         {

@@ -182,6 +182,12 @@ business plans and the hiring-post fees, and later the Phase 2 items (badge, fea
 banner promotion, ads). Bookings, rent, Marketplace goods and worker wages are real-world goods and
 services, so they stay on Razorpay everywhere.
 
+**Only the store builds use store billing.** It is switched on by `--dart-define=STORE_BILLING=true`,
+which `mobile/tools/build-play-bundle.ps1` sets for the Google Play bundle (set it the same way for an
+App Store build). Every other build keeps **Razorpay inside the business panel**: the APK shared by
+link (built by `deploy.ps1`, which never sets it) and the website. So until Zuno is published in a
+store, businesses pay for plans in the app exactly as before.
+
 | Where | Plans and fees are paid with | Price shown |
 |---|---|---|
 | Website | Razorpay | The Super Admin's price ("Price ₹" on the Prices card) |

@@ -35,7 +35,10 @@ if (-not (Test-Path (Join-Path $Mobile 'android\key.properties'))) {
 $defines = @(
     "--dart-define=API_BASE_URL=$($Settings.API_BASE_URL)",
     "--dart-define=RENT_API_BASE_URL=$($Settings.RENT_API_BASE_URL)",
-    "--dart-define=MARKETPLACE_API_BASE_URL=$($Settings.MARKETPLACE_API_BASE_URL)"
+    "--dart-define=MARKETPLACE_API_BASE_URL=$($Settings.MARKETPLACE_API_BASE_URL)",
+    # The Play Store build sells plans and fees through Google Play Billing, as Play requires.
+    # The APK shared by link (deploy.ps1) leaves this off and keeps Razorpay in the business panel.
+    "--dart-define=STORE_BILLING=true"
 ) + @($Settings.Keys | Where-Object { $_ -like 'FIREBASE_*' -and $Settings[$_] } | Sort-Object |
     ForEach-Object { "--dart-define=$_=$($Settings[$_])" })
 

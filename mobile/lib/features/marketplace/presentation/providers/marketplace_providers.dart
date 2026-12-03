@@ -165,7 +165,7 @@ Future<_Lookup> _districtOfAddress(Ref ref, String address) async {
 }
 
 /// The categories a business can post in, with their details. The server caches them too. Kept
-/// for the session — they change only when the super admin edits them, which reloads them — so
+/// for the session — they change only when the super admin edits them on the admin website — so
 /// opening a Marketplace screen again costs no request.
 @Riverpod(keepAlive: true)
 Future<List<MarketplaceCategory>> marketplaceCategories(Ref ref) =>
@@ -224,11 +224,6 @@ Future<List<MarketplacePost>> marketplaceStock(
     ? ref.watch(marketplaceRepositoryProvider).getMyPosts(wholesale: true)
     : ref.watch(marketplaceRepositoryProvider).getMyPosts(keepsStock: true);
 
-/// The super admin's categories: every one, switched off or not.
-@riverpod
-Future<List<MarketplaceCategory>> adminMarketplaceCategories(Ref ref) =>
-    ref.watch(marketplaceRepositoryProvider).getAllCategories();
-
 /// After any change to a post: reloads the Marketplace tab, the Stock page, the home tiles and the
 /// plan banner.
 void reloadMarketplace(WidgetRef ref) {
@@ -236,11 +231,4 @@ void reloadMarketplace(WidgetRef ref) {
     ..invalidate(businessMarketplacePostsProvider)
     ..invalidate(marketplaceStockProvider)
     ..invalidate(marketplaceSummaryProvider);
-}
-
-/// After the super admin changes a category: reloads both the admin list and the post form's.
-void reloadMarketplaceCategories(WidgetRef ref) {
-  ref
-    ..invalidate(adminMarketplaceCategoriesProvider)
-    ..invalidate(marketplaceCategoriesProvider);
 }

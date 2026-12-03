@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:http_parser/http_parser.dart';
 import 'package:zuno/core/constants/api_constants.dart';
+import 'package:zuno/core/constants/app_constants.dart';
+import 'package:zuno/core/error/app_exceptions.dart';
 import 'package:zuno/core/network/dio_error_mapper.dart';
 import 'package:zuno/features/auth/data/models/auth_response_model.dart';
 import 'package:zuno/features/auth/data/models/login_request_model.dart';
@@ -17,8 +19,10 @@ class AuthRemoteDataSource {
   Future<AuthResponseModel> register(RegisterRequestModel request) =>
       _post(ApiConstants.registerPath, request.toJson());
 
+  /// A Super Admin's right password answers with a two-step sign-in challenge and no tokens: that
+  /// sign-in is done on the admin website only, so it is refused here with where to go.
   Future<AuthResponseModel> login(LoginRequestModel request) =>
-      _post(ApiConstants.loginPath, request.toJson());
+      _post(ApiConstants.loginPath, request.toJson(), refuseTwoStep: true);
 
   Future<AuthResponseModel> refreshToken(String refreshToken) =>
       _post(ApiConstants.refreshTokenPath, {'refreshToken': refreshToken});
@@ -149,11 +153,20 @@ class AuthRemoteDataSource {
 
   Future<AuthResponseModel> _post(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    bool refuseTwoStep = false,
+  }) async {
     try {
       final response = await _dio.post<Map<String, dynamic>>(path, data: body);
-      return AuthResponseModel.fromJson(response.data!);
+      final data = response.data!;
+      if (refuseTwoStep &&
+          (data['requiresTwoFactor'] == true ||
+              data['requiresTwoFactorSetup'] == true)) {
+        throw const UnauthorizedAppException(
+          AppConstants.superAdminUseWebsiteMessage,
+        );
+      }
+      return AuthResponseModel.fromJson(data);
     } on DioException catch (e) {
       throw mapDioExceptionToAppException(e);
     }

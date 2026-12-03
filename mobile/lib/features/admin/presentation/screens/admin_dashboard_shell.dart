@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:zuno/features/admin/presentation/screens/admin_catalog_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:zuno/core/constants/app_constants.dart';
 import 'package:zuno/features/auth/presentation/providers/auth_notifier.dart';
-import 'package:zuno/features/auth/presentation/providers/auth_state.dart';
-import 'package:zuno/features/marketplace/presentation/screens/admin_marketplace_categories_screen.dart';
-import 'package:zuno/core/router/push_screen.dart';
+import 'package:zuno/shared/widgets/app_messages.dart';
+import 'package:zuno/shared/widgets/primary_button.dart';
 
-/// The app owner's home.
+/// What a Super Admin sees after signing in to the app.
 ///
-/// It was a placeholder until the catalogue needed somewhere to live. Kept deliberately plain:
-/// one card per thing the app owner can actually do, rather than a dashboard of figures nobody
-/// asked for.
+/// Admin work lives on its own website, never in the app: the app is for customers, businesses
+/// and workers. This screen only says where to go and helps get there.
 class AdminDashboardShell extends ConsumerWidget {
   const AdminDashboardShell({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
-    final authState = ref.watch(authProvider);
-    final value = authState.value;
-    final user = value is AuthAuthenticated ? value.user : null;
 
     return Scaffold(
       appBar: AppBar(
@@ -33,50 +30,49 @@ class AdminDashboardShell extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         children: [
           Text(
-            user == null ? 'Welcome to Zuno' : 'Welcome, ${user.fullName}',
-            style: theme.textTheme.titleLarge,
+            "Zuno's admin is on the website now. Open it in a browser on your computer or phone:",
+            style: theme.textTheme.bodyLarge,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Card(
             margin: EdgeInsets.zero,
-            child: ListTile(
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.category_outlined,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: SelectableText(
+                      AppConstants.adminWebsiteUrl,
+                      key: const ValueKey('admin-website-address'),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const ValueKey('admin-website-copy'),
+                    icon: const Icon(Icons.copy_outlined),
+                    label: const Text('Copy'),
+                    onPressed: () async {
+                      final messenger = AppMessenger.of(context);
+                      await Clipboard.setData(
+                        const ClipboardData(text: AppConstants.adminWebsiteUrl),
+                      );
+                      messenger.showSuccess('Address copied.');
+                    },
+                  ),
+                ],
               ),
-              title: const Text('Catalogue'),
-              subtitle: const Text(
-                'The kinds of work the product offers — add, rename or hide them',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => pushScreen(context, const AdminCatalogScreen()),
             ),
           ),
-          const SizedBox(height: 10),
-          Card(
-            margin: EdgeInsets.zero,
-            child: ListTile(
-              key: const ValueKey('admin-marketplace-categories'),
-              leading: CircleAvatar(
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Icon(
-                  Icons.storefront_outlined,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-              ),
-              title: const Text('Marketplace categories'),
-              subtitle: const Text(
-                'What businesses can post — and the details each kind asks for',
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () =>
-                  pushScreen(context, const AdminMarketplaceCategoriesScreen()),
+          const SizedBox(height: 20),
+          PrimaryButton(
+            key: const ValueKey('admin-website-open'),
+            label: 'Open admin website',
+            onPressed: () => launchUrl(
+              Uri.parse(AppConstants.adminWebsiteUrl),
+              mode: LaunchMode.externalApplication,
             ),
           ),
         ],

@@ -79,23 +79,6 @@ class MarketplaceApi {
 
   static const String myB2BRequestsPath = '$customerPath/b2b-requests';
 
-  static const String adminCategoriesPath =
-      '/api/v1/admin/marketplace/categories';
-
-  static String adminCategoryPath(String id) => '$adminCategoriesPath/$id';
-
-  static String adminSubCategoriesPath(String categoryId) =>
-      '$adminCategoriesPath/$categoryId/sub-categories';
-
-  static String adminSubCategoryPath(String categoryId, String subId) =>
-      '$adminCategoriesPath/$categoryId/sub-categories/$subId';
-
-  static String adminFieldsPath(String categoryId) =>
-      '$adminCategoriesPath/$categoryId/fields';
-
-  static String adminFieldPath(String categoryId, String fieldId) =>
-      '$adminCategoriesPath/$categoryId/fields/$fieldId';
-
   /// A photo path the Marketplace server returned, as a full address.
   static String mediaUrl(String path) => '$baseUrl$path';
 }

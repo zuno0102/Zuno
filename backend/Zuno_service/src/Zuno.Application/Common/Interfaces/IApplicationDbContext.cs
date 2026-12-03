@@ -78,6 +78,12 @@ public interface IApplicationDbContext
 
     public DbSet<PhoneVerification> PhoneVerifications { get; }
 
+    public DbSet<AdminAction> AdminActions { get; }
+
+    public DbSet<TwoFactorChallenge> TwoFactorChallenges { get; }
+
+    public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes { get; }
+
     public DbSet<RenewalItem> RenewalItems { get; }
 
     public DbSet<BannerPlan> BannerPlans { get; }

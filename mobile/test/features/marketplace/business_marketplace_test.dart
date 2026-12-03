@@ -20,7 +20,6 @@ import 'package:zuno/features/marketplace/domain/entities/marketplace_post.dart'
 import 'package:zuno/features/marketplace/domain/marketplace_repository.dart';
 import 'package:zuno/features/marketplace/presentation/providers/marketplace_order_providers.dart';
 import 'package:zuno/features/marketplace/presentation/providers/marketplace_providers.dart';
-import 'package:zuno/features/marketplace/presentation/screens/admin_marketplace_categories_screen.dart';
 import 'package:zuno/features/marketplace/presentation/screens/business_marketplace_tab.dart';
 import 'package:zuno/features/marketplace/presentation/screens/business_marketplace_orders_tab.dart';
 import 'package:zuno/features/marketplace/presentation/screens/marketplace_stock_screen.dart';
@@ -217,11 +216,6 @@ const _options = MarketplaceOptions(
       detail: 'One piece — mark it sold when it goes',
     ),
   ],
-  tradeModes: [
-    MarketplaceOption(code: 'RetailOnly', name: 'Retail only'),
-    MarketplaceOption(code: 'WholesaleOnly', name: 'Wholesale only (B2B)'),
-    MarketplaceOption(code: 'Either', name: 'Either'),
-  ],
   imageSlots: 3,
   maxFoodOfferHours: 24,
   maxAdDays: 60,
@@ -311,13 +305,10 @@ MarketplacePost _post({
 
 /// Answers like the Marketplace server, remembering what was sent.
 class _FakeMarketplaceRepository implements MarketplaceRepository {
-  _FakeMarketplaceRepository({
-    this.posts = const [],
-    this.categories = const [_products, _b2b, _food, _ads],
-  });
+  _FakeMarketplaceRepository({this.posts = const []});
 
   List<MarketplacePost> posts;
-  List<MarketplaceCategory> categories;
+  List<MarketplaceCategory> categories = const [_products, _b2b, _food, _ads];
   Object? failList;
   Object? failSummary;
   Object? failCreate;
@@ -334,16 +325,11 @@ class _FakeMarketplaceRepository implements MarketplaceRepository {
   /// Photo slots whose upload fails, as on a dropped connection.
   Set<int> failUploadSlots = {};
   final variantUploads = <(String, int)>[];
-  final savedCategories = <MarketplaceCategoryInput>[];
-  final savedSubCategories = <(String, MarketplaceSubCategoryInput)>[];
   int syncs = 0;
 
   @override
   Future<List<MarketplaceCategory>> getCategories() async =>
       categories.where((c) => c.isActive).toList();
-
-  @override
-  Future<List<MarketplaceCategory>> getAllCategories() async => categories;
 
   @override
   Future<MarketplaceOptions> getOptions() async => _options;
@@ -571,55 +557,6 @@ class _FakeMarketplaceRepository implements MarketplaceRepository {
       isKnown: true,
     );
   }
-
-  @override
-  Future<MarketplaceCategory> createCategory(
-    MarketplaceCategoryInput input,
-  ) async {
-    savedCategories.add(input);
-    return _products;
-  }
-
-  @override
-  Future<MarketplaceCategory> updateCategory(
-    String id,
-    MarketplaceCategoryInput input,
-  ) async {
-    savedCategories.add(input);
-    return _products;
-  }
-
-  @override
-  Future<MarketplaceCategory> createSubCategory(
-    String categoryId,
-    MarketplaceSubCategoryInput input,
-  ) async {
-    savedSubCategories.add((categoryId, input));
-    return _products;
-  }
-
-  @override
-  Future<MarketplaceCategory> updateSubCategory(
-    String categoryId,
-    String subId,
-    MarketplaceSubCategoryInput input,
-  ) async {
-    savedSubCategories.add((categoryId, input));
-    return _products;
-  }
-
-  @override
-  Future<MarketplaceCategory> createField(
-    String categoryId,
-    MarketplaceFieldInput input,
-  ) async => _products;
-
-  @override
-  Future<MarketplaceCategory> updateField(
-    String categoryId,
-    String fieldId,
-    MarketplaceFieldInput input,
-  ) async => _products;
 }
 
 /// The signed-in business — no address unless a test gives one.
@@ -3125,106 +3062,78 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Edit'), findsNothing);
     });
-
-    testWidgets('the super admin turns stock on for a category', (
-      tester,
-    ) async {
-      final repo = await _pump(
-        tester,
-        const AdminMarketplaceCategoriesScreen(),
-      );
-
-      await tester.tap(
-        find.byKey(const ValueKey('admin-marketplace-add-category')),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('admin-marketplace-category-name')),
-        'Mobiles',
-      );
-      final toggle = find.byKey(
-        const ValueKey('admin-marketplace-tracks-stock'),
-      );
-      await tester.ensureVisible(toggle);
-      await tester.tap(toggle);
-      await tester.tap(find.byKey(const ValueKey('primary-button')));
-      await tester.pumpAndSettle();
-
-      expect(repo.savedCategories.single.tracksStock, isTrue);
-    });
   });
 
   group('Orders › Marketplace', () {
     Finder tab(String id) =>
         find.byKey(ValueKey('marketplace-orders-category-$id'));
 
-    testWidgets(
-      'a tab per group: orders, B2B requests, then food and ads posts',
-      (tester) async {
-        await _pump(
-          tester,
-          const BusinessMarketplaceOrdersTab(),
-          repository: _FakeMarketplaceRepository(
-            posts: [
-              _post(
-                id: 'p-2',
-                title: 'Veg biryani',
-                kind: MarketplacePostKind.foodOffer,
-                categoryId: _food.id,
-                categoryName: _food.name,
-                subCategoryId: 's-biryani',
-                subCategoryName: 'Biryani & meals',
-              ),
-            ],
-          ),
-          orders: FakeMarketplaceOrderRepository(
-            orders: [
-              testOrder(),
-              testOrder(
-                id: 'o-2',
-                status: 'Shipped',
-                courierName: 'DTDC',
-                trackingNumber: 'D451',
-              ),
-              // Nothing left for the business on these: not counted on the tab.
-              testOrder(id: 'o-3', status: 'Delivered'),
-              testOrder(id: 'o-4', status: 'Cancelled'),
-            ],
-            requests: [testRequest()],
-          ),
-        );
-        int countOf(String id) => tester.widget<CountedTabLabel>(tab(id)).count;
-
-        // The same tab bar as Service's, short names from the category table, no "All".
-        expect(find.byType(ListTabBar), findsOneWidget);
-        expect(
-          [
-            for (final c in [_products, _b2b, _food, _ads]) countOf(c.id),
+    testWidgets('a tab per group: orders, B2B requests, then food and ads posts', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const BusinessMarketplaceOrdersTab(),
+        repository: _FakeMarketplaceRepository(
+          posts: [
+            _post(
+              id: 'p-2',
+              title: 'Veg biryani',
+              kind: MarketplacePostKind.foodOffer,
+              categoryId: _food.id,
+              categoryName: _food.name,
+              subCategoryId: 's-biryani',
+              subCategoryName: 'Biryani & meals',
+            ),
           ],
-          [2, 1, 0, 0],
-          reason:
-              'orders and requests waiting on the business; food and ads take no orders',
-        );
-        expect(tab('all'), findsNothing);
+        ),
+        orders: FakeMarketplaceOrderRepository(
+          orders: [
+            testOrder(),
+            testOrder(
+              id: 'o-2',
+              status: 'Shipped',
+              courierName: 'DTDC',
+              trackingNumber: 'D451',
+            ),
+            // Nothing left for the business on these: not counted on the tab.
+            testOrder(id: 'o-3', status: 'Delivered'),
+            testOrder(id: 'o-4', status: 'Cancelled'),
+          ],
+          requests: [testRequest()],
+        ),
+      );
+      int countOf(String id) => tester.widget<CountedTabLabel>(tab(id)).count;
 
-        // Products: the orders, with the next step on each card.
-        expect(find.text('2 × Silk saree · Red'), findsNWidgets(4));
-        expect(
-          find.byKey(const ValueKey('marketplace-order-action-o-1-Confirmed')),
-          findsOneWidget,
-        );
-        expect(find.text('DTDC · D451'), findsOneWidget);
+      // The same tab bar as Service's, short names from the category table, no "All".
+      expect(find.byType(ListTabBar), findsOneWidget);
+      expect(
+        [
+          for (final c in [_products, _b2b, _food, _ads]) countOf(c.id),
+        ],
+        [2, 1, 0, 0],
+        reason:
+            'orders and requests waiting on the business; food and ads take no orders',
+      );
+      expect(tab('all'), findsNothing);
 
-        // Food keeps its posts and their status chips.
-        await tester.tap(tab(_food.id));
-        await tester.pumpAndSettle();
-        expect(find.text('Veg biryani'), findsOneWidget);
-        expect(
-          find.byKey(const ValueKey('marketplace-orders-Paused')),
-          findsOneWidget,
-        );
-      },
-    );
+      // Products: the orders, with the next step on each card.
+      expect(find.text('2 × Silk saree · Red'), findsNWidgets(4));
+      expect(
+        find.byKey(const ValueKey('marketplace-order-action-o-1-Confirmed')),
+        findsOneWidget,
+      );
+      expect(find.text('DTDC · D451'), findsOneWidget);
+
+      // Food keeps its posts and their status chips.
+      await tester.tap(tab(_food.id));
+      await tester.pumpAndSettle();
+      expect(find.text('Veg biryani'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('marketplace-orders-Paused')),
+        findsOneWidget,
+      );
+    });
 
     testWidgets(
       'order chips are the server\'s statuses, counted across every order',
@@ -3650,78 +3559,6 @@ void main() {
     );
   });
 
-  group('Super admin categories', () {
-    testWidgets('lists every category, hidden ones marked', (tester) async {
-      await _pump(
-        tester,
-        const AdminMarketplaceCategoriesScreen(),
-        repository: _FakeMarketplaceRepository(
-          categories: const [
-            _products,
-            MarketplaceCategory(
-              id: 'cat-old',
-              name: 'Old stuff',
-              slug: 'old-stuff',
-              kind: MarketplacePostKind.listing,
-              shortName: 'Old stuff',
-              tradeMode: MarketplaceTradeMode.retailOnly,
-              displayOrder: 9,
-              isActive: false,
-              subCategories: [],
-              fields: [],
-            ),
-          ],
-        ),
-      );
-
-      expect(find.text('Products'), findsOneWidget);
-      expect(
-        find.text(
-          'Listing · Retail only · New / used, with stock · 3 sub-categories',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Hidden'), findsOneWidget);
-    });
-
-    testWidgets('a new category is saved', (tester) async {
-      final repo = await _pump(
-        tester,
-        const AdminMarketplaceCategoriesScreen(),
-      );
-
-      await tester.tap(
-        find.byKey(const ValueKey('admin-marketplace-add-category')),
-      );
-      await tester.pumpAndSettle();
-      await tester.enterText(
-        find.byKey(const ValueKey('admin-marketplace-category-name')),
-        'Mobiles',
-      );
-      await tester.tap(find.byKey(const ValueKey('primary-button')));
-      await tester.pumpAndSettle();
-
-      expect(repo.savedCategories.single.name, 'Mobiles');
-      expect(repo.savedCategories.single.kind, MarketplacePostKind.listing);
-    });
-
-    testWidgets('a category needs a name', (tester) async {
-      final repo = await _pump(
-        tester,
-        const AdminMarketplaceCategoriesScreen(),
-      );
-
-      await tester.tap(
-        find.byKey(const ValueKey('admin-marketplace-add-category')),
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('primary-button')));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Name is required.'), findsOneWidget);
-      expect(repo.savedCategories, isEmpty);
-    });
-  });
   group('Quick post', () {
     /// A photo the picker would have given: a real 1 × 1 PNG, so its slot can draw it.
     ServiceMediaSelection withPhotoIn(int slot) =>

@@ -240,17 +240,23 @@ void main() {
     });
   });
 
-  group('On the website', () {
-    testWidgets('the plan shows its price, with the in-app price to compare', (
+  // Not a store build: the APK shared by link, and the website. Plans are paid with Razorpay.
+  // (Tests run as an app, not a browser, so this is the APK's view.)
+  group('Not a store build (APK and website)', () {
+    testWidgets('the plan shows the Razorpay price; the app comparison is only on the website', (
       tester,
     ) async {
       await _pump(tester, channel: null);
 
       expect(find.text('₹699'), findsOneWidget);
-      expect(
-        find.text('₹749 in the Android and iPhone apps'),
-        findsOneWidget,
-      );
+      // "₹749 in the apps" would be wrong inside the APK, which is itself an app.
+      expect(find.text('₹749 in the Android and iPhone apps'), findsNothing);
+    });
+
+    test('only a store build asks the store; any other build uses Razorpay', () {
+      // This test run is not built with STORE_BILLING, like the APK.
+      expect(storeBillingBuild, isFalse);
+      expect(storeChannelForPlatform(), isNull);
     });
 
     testWidgets('Buy pays with Razorpay, never a store', (tester) async {

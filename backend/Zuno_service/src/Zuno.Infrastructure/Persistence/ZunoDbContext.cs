@@ -83,6 +83,12 @@ public class ZunoDbContext(
 
     public DbSet<PhoneVerification> PhoneVerifications => Set<PhoneVerification>();
 
+    public DbSet<AdminAction> AdminActions => Set<AdminAction>();
+
+    public DbSet<TwoFactorChallenge> TwoFactorChallenges => Set<TwoFactorChallenge>();
+
+    public DbSet<TwoFactorRecoveryCode> TwoFactorRecoveryCodes => Set<TwoFactorRecoveryCode>();
+
     public DbSet<RenewalItem> RenewalItems => Set<RenewalItem>();
 
     public DbSet<BannerPlan> BannerPlans => Set<BannerPlan>();

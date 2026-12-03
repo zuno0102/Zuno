@@ -127,6 +127,10 @@ public static class DependencyInjection
         services.AddSingleton<IAreaNotifier>(sp => sp.GetRequiredService<QueuedAreaNotifier>());
         services.AddHostedService<AreaNotificationSender>();
 
+        // Admin changes made here go to the one admin action log in the Service API, the same way.
+        services.AddSingleton<AdminActionReporter>();
+        services.AddHostedService<AdminActionSender>();
+
         // Blocks live in the Service API; a message here asks it first, briefly.
         services.AddHttpClient(ServiceMessageBlocks.ClientName, client => client.Timeout = TimeSpan.FromSeconds(10));
         services.AddScoped<IMessageBlocks, ServiceMessageBlocks>();
