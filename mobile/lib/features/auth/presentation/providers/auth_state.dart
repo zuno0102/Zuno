@@ -9,7 +9,8 @@ part 'auth_state.freezed.dart';
 @freezed
 sealed class AuthState with _$AuthState {
   /// [notice] explains a sign-out the person did not ask for, shown on the login screen.
-  const factory AuthState.unauthenticated({String? notice}) = AuthUnauthenticated;
+  const factory AuthState.unauthenticated({String? notice}) =
+      AuthUnauthenticated;
 
   const factory AuthState.authenticated(User user) = AuthAuthenticated;
 }

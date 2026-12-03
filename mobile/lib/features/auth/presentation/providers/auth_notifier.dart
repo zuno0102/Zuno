@@ -142,7 +142,8 @@ class AuthNotifier extends _$AuthNotifier {
     unawaited(_clearTheShade());
     state = const AsyncData(
       AuthState.unauthenticated(
-        notice: 'You signed in as another account in another tab. Sign in again here.',
+        notice:
+            'You signed in as another account in another tab. Sign in again here.',
       ),
     );
   }
