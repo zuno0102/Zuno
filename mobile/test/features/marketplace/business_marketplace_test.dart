@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'dart:typed_data';
 
@@ -27,6 +28,10 @@ import 'package:zuno/features/marketplace/presentation/screens/marketplace_varia
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_dashboard_tiles.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_post_form_sheet.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_post_lines.dart';
+import 'package:zuno/features/marketplace/presentation/widgets/marketplace_quick_post_sheet.dart';
+import 'package:zuno/features/marketplace/presentation/widgets/marketplace_business_place.dart';
+import 'package:zuno/features/business_owner/presentation/widgets/service_media_slots.dart';
+import 'package:zuno/core/router/push_screen.dart';
 import 'package:zuno/features/rental/presentation/screens/business_catalog_tab.dart';
 import 'package:zuno/shared/widgets/counted_tab_label.dart';
 import 'package:zuno/shared/widgets/stat_tile.dart';
@@ -325,6 +330,9 @@ class _FakeMarketplaceRepository implements MarketplaceRepository {
   final replacedVariants = <(String, List<MarketplaceVariant>)>[];
   final deleted = <String>[];
   final uploads = <(String, int)>[];
+
+  /// Photo slots whose upload fails, as on a dropped connection.
+  Set<int> failUploadSlots = {};
   final variantUploads = <(String, int)>[];
   final savedCategories = <MarketplaceCategoryInput>[];
   final savedSubCategories = <(String, MarketplaceSubCategoryInput)>[];
@@ -539,6 +547,9 @@ class _FakeMarketplaceRepository implements MarketplaceRepository {
     if (variantId != null) {
       variantUploads.add((variantId, slot));
       return _post(id: id);
+    }
+    if (failUploadSlots.contains(slot)) {
+      throw const NetworkAppException('Upload failed');
     }
     uploads.add((id, slot));
     return _post(id: id);
@@ -1017,6 +1028,12 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(360 - 16));
         expect(rect.height, lessThan(90));
       }
+      // The two add buttons stay on the screen too, one above the other if need be.
+      for (final button in ['marketplace-add-post', 'marketplace-quick-post']) {
+        final rect = tester.getRect(find.byKey(ValueKey(button)));
+        expect(rect.left, greaterThanOrEqualTo(0));
+        expect(rect.right, lessThanOrEqualTo(360));
+      }
       expect(tester.takeException(), isNull);
     });
 
@@ -1033,7 +1050,19 @@ void main() {
           ),
         );
 
-        expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+        // Both add buttons show it: Add post and Quick post alike.
+        for (final button in [
+          'marketplace-add-post',
+          'marketplace-quick-post',
+        ]) {
+          expect(
+            find.descendant(
+              of: find.byKey(ValueKey(button)),
+              matching: find.byIcon(Icons.lock_outline),
+            ),
+            findsOneWidget,
+          );
+        }
         await tester.tap(find.byKey(const ValueKey('marketplace-add-post')));
         await tester.pumpAndSettle();
 
@@ -3693,4 +3722,347 @@ void main() {
       expect(repo.savedCategories, isEmpty);
     });
   });
+  group('Quick post', () {
+    /// A photo the picker would have given: a real 1 × 1 PNG, so its slot can draw it.
+    ServiceMediaSelection withPhotoIn(int slot) =>
+        ServiceMediaSelection(slotCount: 5)..setImage(slot, _onePixelPng);
+
+    /// Opens Quick post over a page, as the Marketplace tab does, and keeps what it resolves with.
+    Future<List<MarketplaceQuickPostResult?>> open(
+      WidgetTester tester, {
+      required _FakeMarketplaceRepository repo,
+      ServiceMediaSelection? media,
+      District? businessDistrict = _kanyakumari,
+    }) async {
+      final results = <MarketplaceQuickPostResult?>[];
+      await _pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => results.add(
+              await pushSheet<MarketplaceQuickPostResult>(
+                context,
+                MarketplaceQuickPostSheet(media: media),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+        repository: repo,
+        businessDistrict: businessDistrict,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      return results;
+    }
+
+    Future<void> post(WidgetTester tester) async {
+      final button = find.byKey(const ValueKey('primary-button'));
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    String nameTyped(WidgetTester tester) => tester
+        .widget<TextFormField>(find.byKey(const ValueKey('quick-post-name')))
+        .controller!
+        .text;
+
+    void close(WidgetTester tester) => unawaited(
+      Navigator.of(
+        tester.element(find.byType(MarketplaceQuickPostSheet)),
+      ).maybePop(),
+    );
+
+    testWidgets(
+      'posts a new product: sub-category, name, price, stock, the photo as cover',
+      (tester) async {
+        final repo = _FakeMarketplaceRepository();
+        // The photo sits in the second slot: it still goes up as the cover.
+        final results = await open(tester, repo: repo, media: withPhotoIn(1));
+
+        await _choose(tester, 'quick-post-category', 'cat-products/s-sarees');
+        expect(nameTyped(tester), 'Sarees', reason: 'filled from the choice');
+        await _type(tester, 'quick-post-name', 'Red silk saree');
+        await _type(tester, 'quick-post-price', '650');
+        await tester.ensureVisible(find.byTooltip('One more'));
+        await tester.tap(find.byTooltip('One more'));
+        await tester.tap(find.byTooltip('One more'));
+        await tester.pump();
+        await post(tester);
+
+        final input = repo.created.single;
+        expect(input.categoryId, _products.id);
+        expect(input.subCategoryId, 's-sarees');
+        expect(input.title, 'Red silk saree');
+        expect(input.condition, MarketplaceItemCondition.newItem);
+        expect(
+          (input.price, input.quantity, input.packQuantity),
+          (650.0, 3, 1),
+        );
+        expect(input.tradeType, MarketplaceTradeType.retail);
+        expect(input.variants, isEmpty);
+        expect(input.districtId, _kanyakumari.id);
+        expect(repo.uploads, [('new', 0)]);
+        expect(results.single?.failedPhotos, isEmpty);
+        expect(find.byType(MarketplaceQuickPostSheet), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'lists only shop products, not B2B lots, food offers or adverts',
+      (tester) async {
+        await open(tester, repo: _FakeMarketplaceRepository());
+        await tester.tap(find.byKey(const ValueKey('quick-post-category')));
+        await tester.pumpAndSettle();
+
+        for (final sub in _products.subCategories) {
+          expect(
+            find.byKey(ValueKey('select-option-${_products.id}/${sub.id}')),
+            findsOneWidget,
+          );
+        }
+        for (final other in [_b2b, _food, _ads]) {
+          expect(
+            find.byWidgetPredicate(
+              (w) =>
+                  w.key is ValueKey<String> &&
+                  (w.key! as ValueKey<String>).value.startsWith(
+                    'select-option-${other.id}',
+                  ),
+            ),
+            findsNothing,
+            reason: '${other.name} keeps the full form',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'nothing is sent until category, name, price and a photo are given',
+      (tester) async {
+        final repo = _FakeMarketplaceRepository();
+        await open(tester, repo: repo);
+
+        await post(tester);
+        expect(find.text('Choose a category.'), findsOneWidget);
+        expect(find.text('Enter a valid price.'), findsOneWidget);
+
+        await _choose(tester, 'quick-post-category', 'cat-products/s-sarees');
+        await _type(tester, 'quick-post-name', ' ');
+        await post(tester);
+        expect(find.text('Product name is required.'), findsOneWidget);
+
+        await _type(tester, 'quick-post-name', 'Red silk saree');
+        await _type(tester, 'quick-post-price', '650');
+        await post(tester);
+        expect(
+          find.text('Add at least one photo of the product.'),
+          findsOneWidget,
+        );
+        expect(repo.created, isEmpty);
+      },
+    );
+
+    testWidgets('asks the details the category must have, and sends them', (
+      tester,
+    ) async {
+      final repo = _FakeMarketplaceRepository();
+      await open(tester, repo: repo, media: withPhotoIn(0));
+
+      await _choose(tester, 'quick-post-category', 'cat-products/s-vehicles');
+      expect(find.text('KM driven'), findsOneWidget);
+      expect(
+        find.text('Condition (optional)'),
+        findsNothing,
+        reason: 'optional details wait for the full form',
+      );
+      await _type(tester, 'quick-post-name', 'Swift VXi 2019');
+      await _type(tester, 'quick-post-price', '450000');
+      await post(tester);
+      expect(repo.created, isEmpty);
+
+      await _type(tester, 'marketplace-field-km_driven', '42000');
+      await _type(tester, 'marketplace-field-model_year', '2019');
+      await _choose(tester, 'marketplace-field-fuel', 'Petrol');
+      await post(tester);
+
+      expect(repo.created.single.attributes, {
+        'km_driven': '42000',
+        'model_year': '2019',
+        'fuel': 'Petrol',
+      });
+    });
+
+    testWidgets('a colour / size added sends the product and it as variants', (
+      tester,
+    ) async {
+      final repo = _FakeMarketplaceRepository();
+      await open(tester, repo: repo, media: withPhotoIn(0));
+      await _choose(tester, 'quick-post-category', 'cat-products/s-sarees');
+      await _type(tester, 'quick-post-price', '499');
+      expect(find.byKey(const ValueKey('quick-post-colour')), findsNothing);
+
+      final add = find.byKey(const ValueKey('marketplace-add-variant'));
+      await tester.ensureVisible(add);
+      await tester.pumpAndSettle();
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('marketplace-variant-colour')),
+        'Green',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('marketplace-variant-stock')),
+        '4',
+      );
+      await tester.tap(find.byKey(const ValueKey('marketplace-variant-save')));
+      await tester.pumpAndSettle();
+
+      await post(tester);
+      expect(
+        find.text('Give this one a colour or size too.'),
+        findsOneWidget,
+        reason: 'two colours / sizes must be told apart',
+      );
+      expect(repo.created, isEmpty);
+
+      await _type(tester, 'quick-post-colour', 'Red');
+      await post(tester);
+
+      final input = repo.created.single;
+      expect((input.price, input.quantity), (null, null));
+      expect(
+        [for (final v in input.variants) (v.name, v.stock, v.price)],
+        [('Red', 1, 499.0), ('Green', 4, 499.0)],
+      );
+    });
+
+    testWidgets('a photo that fails to upload still posts, and is named', (
+      tester,
+    ) async {
+      final repo = _FakeMarketplaceRepository()..failUploadSlots = {0};
+      final results = await open(tester, repo: repo, media: withPhotoIn(0));
+      await _choose(tester, 'quick-post-category', 'cat-products/s-sarees');
+      await _type(tester, 'quick-post-price', '650');
+      await post(tester);
+
+      expect(repo.created, hasLength(1));
+      expect(results.single?.failedPhotos, [1]);
+    });
+
+    testWidgets(
+      'no business address: says so, keeps everything, sends nothing',
+      (tester) async {
+        final repo = _FakeMarketplaceRepository();
+        await open(
+          tester,
+          repo: repo,
+          media: withPhotoIn(0),
+          businessDistrict: null,
+        );
+        await _choose(tester, 'quick-post-category', 'cat-products/s-sarees');
+        await _type(tester, 'quick-post-price', '650');
+        await post(tester);
+
+        expect(find.text(marketplaceNoAddressMessage), findsOneWidget);
+        expect(find.byType(MarketplaceQuickPostSheet), findsOneWidget);
+        expect(repo.created, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'closing with something entered asks; Discard closes, sends nothing',
+      (tester) async {
+        final repo = _FakeMarketplaceRepository();
+        final results = await open(tester, repo: repo);
+        await _type(tester, 'quick-post-price', '650');
+        await tester.pump();
+
+        close(tester);
+        await tester.pumpAndSettle();
+        expect(find.text('Post not saved yet'), findsOneWidget);
+        await tester.tap(
+          find.byKey(const ValueKey('quick-post-leave-discard')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byType(MarketplaceQuickPostSheet), findsNothing);
+        expect(results.single, isNull);
+        expect(repo.created, isEmpty);
+      },
+    );
+
+    testWidgets('closing with nothing entered asks nothing', (tester) async {
+      await open(tester, repo: _FakeMarketplaceRepository());
+      close(tester);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Post not saved yet'), findsNothing);
+      expect(find.byType(MarketplaceQuickPostSheet), findsNothing);
+    });
+
+    testWidgets(
+      'the tab: Quick post beside Add post, which still opens the full form',
+      (tester) async {
+        await _pump(
+          tester,
+          const BusinessMarketplaceTab(),
+          repository: _FakeMarketplaceRepository(posts: [_post()]),
+        );
+        expect(find.text('Quick post'), findsOneWidget);
+        expect(find.text('Add post'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('marketplace-quick-post')));
+        await tester.pumpAndSettle();
+        expect(find.byType(MarketplaceQuickPostSheet), findsOneWidget);
+        close(tester);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('marketplace-add-post')));
+        await tester.pumpAndSettle();
+        expect(find.byType(MarketplacePostFormSheet), findsOneWidget);
+      },
+    );
+
+    testWidgets('the tab: a full plan shows the lock, not Quick post', (
+      tester,
+    ) async {
+      await _pump(
+        tester,
+        const BusinessMarketplaceTab(),
+        repository: _FakeMarketplaceRepository(posts: [_post()]),
+        businessPlan: testBusinessPlan(
+          live: {ListingArea.marketplace: 1},
+          locked: ListingArea.values.toSet(),
+        ),
+      );
+      await tester.tap(find.byKey(const ValueKey('marketplace-quick-post')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MarketplaceQuickPostSheet), findsNothing);
+      expect(find.byKey(const ValueKey('plan-lock-sheet')), findsOneWidget);
+    });
+
+    testWidgets('a home tile list has neither button', (tester) async {
+      await _pump(
+        tester,
+        const BusinessMarketplaceTab(status: MarketplacePostStatus.paused),
+        repository: _FakeMarketplaceRepository(
+          posts: [_post(status: MarketplacePostStatus.paused)],
+        ),
+      );
+      expect(
+        find.byKey(const ValueKey('marketplace-quick-post')),
+        findsNothing,
+      );
+      expect(find.byKey(const ValueKey('marketplace-add-post')), findsNothing);
+    });
+  });
 }
+
+/// A 1 × 1 transparent PNG.
+final _onePixelPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+);

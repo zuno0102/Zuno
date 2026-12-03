@@ -13,6 +13,7 @@ import 'package:zuno/features/marketplace/presentation/providers/marketplace_pro
 import 'package:zuno/features/marketplace/presentation/screens/marketplace_variants_screen.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_payment_settings_sheet.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_post_form_sheet.dart';
+import 'package:zuno/features/marketplace/presentation/widgets/marketplace_quick_post_sheet.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_post_lines.dart';
 import 'package:zuno/shared/widgets/app_messages.dart';
 import 'package:zuno/shared/widgets/confirm_dialog.dart';
@@ -90,23 +91,40 @@ class _BusinessMarketplaceTabState
     final summary = ref.watch(marketplaceSummaryProvider).value;
     final options = ref.watch(marketplaceOptionsProvider).value;
 
+    final planFull =
+        ref
+            .watch(businessPlanProvider)
+            .value
+            ?.usage(ListingArea.marketplace)
+            ?.canAdd ==
+        false;
+
     return Scaffold(
       floatingActionButton: widget.isFiltered
           ? null
-          : FloatingActionButton.extended(
-              key: const ValueKey('marketplace-add-post'),
-              onPressed: _addPost,
-              icon: Icon(
-                ref
-                            .watch(businessPlanProvider)
-                            .value
-                            ?.usage(ListingArea.marketplace)
-                            ?.canAdd ==
-                        false
-                    ? Icons.lock_outline
-                    : Icons.add,
-              ),
-              label: const Text('Add post'),
+          // Side by side where they fit; on a narrow phone Add post sits above Quick post rather
+          // than running off the screen.
+          : Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                FloatingActionButton.extended(
+                  key: const ValueKey('marketplace-add-post'),
+                  heroTag: 'marketplace-add-post',
+                  onPressed: _addPost,
+                  icon: Icon(planFull ? Icons.lock_outline : Icons.add),
+                  label: const Text('Add post'),
+                ),
+                // A product on one short form; the full form stays beside it.
+                FloatingActionButton.extended(
+                  key: const ValueKey('marketplace-quick-post'),
+                  heroTag: 'marketplace-quick-post',
+                  onPressed: _quickPost,
+                  icon: Icon(planFull ? Icons.lock_outline : Icons.bolt),
+                  label: const Text('Quick post'),
+                ),
+              ],
             ),
       body: postsAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -153,7 +171,8 @@ class _BusinessMarketplaceTabState
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.only(bottom: 96),
+        // Room under the last post for the add buttons, two rows of them on a narrow phone.
+        padding: const EdgeInsets.only(bottom: 160),
         children: [
           // How customers may pay for the business's products: opens the payment choices.
           if (!widget.isFiltered)
@@ -217,6 +236,41 @@ class _BusinessMarketplaceTabState
     ref,
     ListingArea.marketplace,
     () => showMarketplacePostFormSheet(context, categoryId: categoryId),
+  );
+
+  /// Opens Quick post behind the same plan check as Add post. Once the product is up, says so and
+  /// offers the full form on it for colours, sizes, MRP and the rest — and names any photo that
+  /// did not upload.
+  void _quickPost() => openIfPlanAllows(
+    context,
+    ref,
+    ListingArea.marketplace,
+    () async {
+      final messenger = ScaffoldMessenger.of(context);
+      final result = await showMarketplaceQuickPostSheet(context);
+      if (result == null || !mounted) return;
+      final post = result.post;
+      final failed = result.failedPhotos;
+      messenger.showSnackBar(
+        SnackBar(
+          key: const ValueKey('marketplace-quick-posted'),
+          content: Text(
+            failed.isEmpty
+                ? 'Posted "${post.title}".'
+                : 'Posted "${post.title}", but photo ${failed.join(', ')} did not '
+                      'upload. Add it again in Add details.',
+          ),
+          action: SnackBarAction(
+            label: 'Add details',
+            onPressed: () {
+              if (mounted) {
+                showMarketplacePostFormSheet(context, existing: post);
+              }
+            },
+          ),
+        ),
+      );
+    },
   );
 }
 

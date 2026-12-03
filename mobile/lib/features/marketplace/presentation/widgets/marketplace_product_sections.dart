@@ -21,6 +21,49 @@ String _plain(double? v) => v == null
 final _money = [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))];
 final _wholeNumber = [FilteringTextInputFormatter.digitsOnly];
 
+/// A ₹ amount above zero — a price, a usual price, a price per unit. [extra] adds a rule of the
+/// caller's own, such as staying under the usual price.
+class MarketplaceMoneyField extends StatelessWidget {
+  const MarketplaceMoneyField({
+    required this.controller,
+    required this.fieldKey,
+    required this.label,
+    this.extra,
+    this.onChanged,
+    this.autofocus = false,
+    super.key,
+  });
+
+  final TextEditingController controller;
+  final Key fieldKey;
+  final String label;
+  final String? Function(double value)? extra;
+  final ValueChanged<String>? onChanged;
+  final bool autofocus;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+    key: fieldKey,
+    controller: controller,
+    autofocus: autofocus,
+    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+    inputFormatters: _money,
+    onChanged: onChanged,
+    decoration: InputDecoration(
+      labelText: label,
+      prefixText: '₹ ',
+      // Half-width boxes: a rule like "Must be less than the usual price." wraps, not cut off.
+      errorMaxLines: 2,
+      border: const OutlineInputBorder(),
+    ),
+    validator: (v) {
+      final parsed = double.tryParse((v ?? '').trim());
+      if (parsed == null || parsed <= 0) return 'Enter a valid price.';
+      return extra?.call(parsed);
+    },
+  );
+}
+
 /// A product's price, its MRP and the offer between them, kept in step: typing an offer works the
 /// price out from the MRP; changing the price or the MRP works the offer out again.
 class MarketplacePriceFields extends StatefulWidget {

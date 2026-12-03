@@ -58,6 +58,9 @@ class ServiceMediaSelection extends ChangeNotifier {
   /// The compressed bytes picked for [slot], or null if nothing new was picked there.
   Uint8List? pickedImage(int slot) => _pickedImages[slot];
 
+  /// The photos picked so far, in slot order, gaps left out — the first is the cover.
+  List<Uint8List> get pickedImages => [..._pickedImages.nonNulls];
+
   /// Whether the picture saved in [slot] is to be taken down.
   bool isImageRemoved(int slot) => _removedImageSlots.contains(slot);
 

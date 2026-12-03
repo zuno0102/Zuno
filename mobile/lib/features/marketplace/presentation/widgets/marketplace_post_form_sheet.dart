@@ -17,6 +17,7 @@ import 'package:zuno/features/catalog/presentation/providers/catalog_providers.d
 import 'package:zuno/features/marketplace/data/marketplace_api.dart';
 import 'package:zuno/features/marketplace/domain/entities/marketplace_post.dart';
 import 'package:zuno/features/marketplace/presentation/providers/marketplace_providers.dart';
+import 'package:zuno/features/marketplace/presentation/widgets/marketplace_business_place.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_category_fields_section.dart';
 import 'package:zuno/features/marketplace/presentation/widgets/marketplace_product_sections.dart';
 import 'package:zuno/shared/widgets/date_time_field.dart';
@@ -506,16 +507,11 @@ class _MarketplacePostFormSheetState
   Future<String?> _placeProblem(MarketplaceCategory category) async {
     // Pinned on the map: the pin says where, whatever the business address.
     if (_takesOwnPlace(category) && _pinDistrictId != null) return null;
-    try {
-      await ref.read(marketplaceBusinessDistrictProvider.future);
-    } on Object catch (error) {
-      // An old post keeps where it was.
-      if (_old?.districtId != null) return null;
-      return error is BusinessPlaceUncheckedException
-          ? error.toString()
-          : const BusinessPlaceUncheckedException().toString();
-    }
-    return _placeDistrictId == null ? _noAddress : null;
+    // An old post keeps where it was.
+    return marketplaceBusinessPlaceProblem(
+      ref,
+      keptDistrictId: _old?.districtId,
+    );
   }
 
   MarketplacePostInput _input(MarketplaceCategory category) {
@@ -1258,8 +1254,7 @@ class _MarketplacePostFormSheetState
   );
 
   /// Said when the business's registered address does not tell its district.
-  static const _noAddress =
-      'Add your business address in your profile. Your posts are shown where your business is.';
+  static const _noAddress = marketplaceNoAddressMessage;
 
   /// Where a post is comes from the business's registered address, so the form never asks. It
   /// only says so when that address cannot place the business. A product then says where it ships.
@@ -1572,23 +1567,11 @@ class _MarketplacePostFormSheetState
     required String key,
     required String label,
     String? Function(double value)? extra,
-  }) => TextFormField(
-    key: ValueKey(key),
+  }) => MarketplaceMoneyField(
     controller: controller,
-    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'))],
-    decoration: InputDecoration(
-      labelText: label,
-      prefixText: '₹ ',
-      // Half-width boxes: a rule like "Must be less than the usual price." wraps, not cut off.
-      errorMaxLines: 2,
-      border: const OutlineInputBorder(),
-    ),
-    validator: (v) {
-      final parsed = double.tryParse((v ?? '').trim());
-      if (parsed == null || parsed <= 0) return 'Enter a valid price.';
-      return extra?.call(parsed);
-    },
+    fieldKey: ValueKey(key),
+    label: label,
+    extra: extra,
   );
 
   Widget _wholeNumber(

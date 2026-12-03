@@ -92,6 +92,14 @@ class MarketplaceCategory {
 
   bool get sellsEitherWay => tradeMode == MarketplaceTradeMode.either;
 
+  /// A shop product sold by the piece — what Quick post lists. Food offers, adverts and B2B lots
+  /// ask more than a name and a price, so they keep the full form.
+  bool get takesQuickPost =>
+      isActive &&
+      tracksStock &&
+      kind == MarketplacePostKind.listing &&
+      !isWholesaleOnly;
+
   /// The details a post under [subCategoryId] is asked: the whole category's, then that one's.
   List<MarketplaceCategoryField> fieldsFor(String? subCategoryId) =>
       [
