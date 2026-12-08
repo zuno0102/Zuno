@@ -130,10 +130,14 @@ class ServiceMediaSlots extends ConsumerStatefulWidget {
     this.allowVideo = true,
     this.hint,
     this.firstSlotAspectRatio,
+    this.isRequired = false,
     super.key,
   });
 
   final ServiceMediaSelection media;
+
+  /// Marks the heading with *, as every other field the form cannot do without.
+  final bool isRequired;
 
   /// Frames the first photo to this width-over-height before it is kept — an advert's 3 : 1
   /// banner. Null keeps every photo as picked.
@@ -391,7 +395,8 @@ class _ServiceMediaSlotsState extends ConsumerState<ServiceMediaSlots> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            widget.allowVideo ? 'Photos & video' : 'Photos',
+            '${widget.allowVideo ? 'Photos & video' : 'Photos'}'
+            '${widget.isRequired ? ' *' : ''}',
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 8),

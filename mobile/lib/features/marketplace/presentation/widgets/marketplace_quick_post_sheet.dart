@@ -91,6 +91,9 @@ class _MarketplaceQuickPostSheetState
   final _colour = TextEditingController();
   final _size = TextEditingController();
   final _attributes = MarketplaceAttributeValues();
+
+  /// The business's own details — "Fabric: Silk" — anything the category does not ask.
+  final _customDetails = MarketplaceCustomDetailRows(const []);
   late final _variants = MarketplaceVariantList(const [])
     ..addListener(_rebuild);
 
@@ -119,6 +122,7 @@ class _MarketplaceQuickPostSheetState
       c.dispose();
     }
     _variants.dispose();
+    _customDetails.dispose();
     _attributes.dispose();
     super.dispose();
   }
@@ -181,6 +185,7 @@ class _MarketplaceQuickPostSheetState
       _media.pickedImages.isNotEmpty ||
       _price.text.trim().isNotEmpty ||
       !_variants.isEmpty ||
+      _customDetails.values.isNotEmpty ||
       (_name.text.trim().isNotEmpty && _name.text.trim() != _suggestedName);
 
   /// Whether the sheet may close now. Something entered and not posted asks first: Save post, or
@@ -294,6 +299,7 @@ class _MarketplaceQuickPostSheetState
       longitude: profile?.longitude,
       area: profile?.city,
       attributes: _attributes.valuesFor(_requiredFields(choice)),
+      customDetails: _customDetails.values,
     );
 
     final repository = ref.read(marketplaceRepositoryProvider);
@@ -411,7 +417,7 @@ class _MarketplaceQuickPostSheetState
                       else
                         SelectField<String>(
                           key: const ValueKey('quick-post-category'),
-                          label: 'Category',
+                          label: 'Category *',
                           options: [
                             for (final c in choices)
                               SelectOption(
@@ -451,6 +457,7 @@ class _MarketplaceQuickPostSheetState
                         media: _media,
                         mediaBaseUrl: MarketplaceApi.baseUrl,
                         allowVideo: false,
+                        isRequired: true,
                         hint: 'The first photo is the cover customers see.',
                         onError: (message) =>
                             setState(() => _errorMessage = message),
@@ -462,7 +469,7 @@ class _MarketplaceQuickPostSheetState
                         maxLength: limits.title,
                         textCapitalization: TextCapitalization.sentences,
                         decoration: const InputDecoration(
-                          labelText: 'Product name',
+                          labelText: 'Product name *',
                           hintText: 'e.g. Red silk saree',
                           border: OutlineInputBorder(),
                           counterText: '',
@@ -476,11 +483,11 @@ class _MarketplaceQuickPostSheetState
                       MarketplaceMoneyField(
                         controller: _price,
                         fieldKey: const ValueKey('quick-post-price'),
-                        label: 'Price',
+                        label: 'Price *',
                         onChanged: (_) => setState(() {}),
                       ),
                       const SizedBox(height: 14),
-                      Text('Stock', style: theme.textTheme.titleSmall),
+                      Text('Stock *', style: theme.textTheme.titleSmall),
                       const SizedBox(height: 8),
                       StockCountStepper(
                         controller: _stock,
@@ -540,6 +547,14 @@ class _MarketplaceQuickPostSheetState
                         photoSlots:
                             options?.variantImageSlots ??
                             marketplaceDefaultVariantImageSlots,
+                      ),
+                      const SizedBox(height: 16),
+                      MarketplaceCustomDetailsSection(
+                        key: const ValueKey('quick-post-details'),
+                        rows: _customDetails,
+                        limits: limits,
+                        hint:
+                            'Anything else buyers should know, e.g. Fabric: Silk.',
                       ),
                       const SizedBox(height: 20),
                       PrimaryButton(

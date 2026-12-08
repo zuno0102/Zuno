@@ -26,8 +26,10 @@ Run it on local servers with a phone over USB, or on live after a deploy.
 
 ## 2. The form
 
-Fields, top to bottom: **Category** (dropdown), the category's required details (only when it has
-any), **Photos**, **Product name**, **Price**, **Stock**, **Colours and sizes (optional)**, **Post now**.
+Fields, top to bottom: **Category \***, the category's required details (only when it has any,
+each marked \*), **Photos \***, **Product name \***, **Price \***, **Stock \***, **Colours and sizes
+(optional)**, **More details** (optional Detail / Value rows), **Post now**. Every field marked \*
+must be filled in.
 
 | Do | Expect |
 |---|---|
@@ -36,6 +38,8 @@ any), **Photos**, **Product name**, **Price**, **Stock**, **Colours and sizes (o
 | Type **Red silk saree**, then pick **Shirts** | The typed name stays |
 | Pick a sub-category with required details (e.g. Vehicles) | Its required details (KM driven, Fuel, Model year) show under Category; optional ones do not |
 | Stock | Starts at **1**; − stops at 1; + adds one |
+| **More details** › **Add a detail**, type Fabric / Silk, post | The product shows Fabric: Silk; a row left empty is not sent |
+| Fill only Detail, leave Value empty, Post now | **Fill it in.** under Value; nothing is sent |
 
 ## 3. Checks before anything is sent
 

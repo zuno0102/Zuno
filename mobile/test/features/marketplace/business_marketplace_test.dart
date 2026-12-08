@@ -3709,7 +3709,7 @@ void main() {
       await open(tester, repo: repo, media: withPhotoIn(0));
 
       await _choose(tester, 'quick-post-category', 'cat-products/s-vehicles');
-      expect(find.text('KM driven'), findsOneWidget);
+      expect(find.text('KM driven *'), findsOneWidget);
       expect(
         find.text('Condition (optional)'),
         findsNothing,
@@ -3775,6 +3775,43 @@ void main() {
         [('Red', 1, 499.0), ('Green', 4, 499.0)],
       );
     });
+
+    testWidgets(
+      'mandatory fields carry *; own details are sent with the product',
+      (tester) async {
+        final repo = _FakeMarketplaceRepository();
+        await open(tester, repo: repo, media: withPhotoIn(0));
+        for (final label in [
+          'Category *',
+          'Photos *',
+          'Product name *',
+          'Price *',
+          'Stock *',
+        ]) {
+          expect(find.text(label), findsWidgets, reason: label);
+        }
+        expect(find.text('More details'), findsOneWidget);
+
+        await _choose(tester, 'quick-post-category', 'cat-products/s-sarees');
+        await _type(tester, 'quick-post-price', '650');
+        final add = find.byKey(const ValueKey('marketplace-add-detail'));
+        await tester.ensureVisible(add);
+        await tester.pumpAndSettle();
+        await tester.tap(add);
+        await tester.pumpAndSettle();
+        await _type(tester, 'marketplace-detail-name-0', 'Fabric');
+        await _type(tester, 'marketplace-detail-value-0', 'Silk');
+        await post(tester);
+
+        expect(
+          [
+            for (final d in repo.created.single.customDetails)
+              (d.name, d.value),
+          ],
+          [('Fabric', 'Silk')],
+        );
+      },
+    );
 
     testWidgets('a photo that fails to upload still posts, and is named', (
       tester,

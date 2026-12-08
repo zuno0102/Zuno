@@ -90,7 +90,10 @@ class MarketplaceCategoryFieldsSection extends StatelessWidget {
   }
 
   Widget _field(MarketplaceCategoryField field) {
-    final label = field.isRequired ? field.label : '${field.label} (optional)';
+    // * marks a detail that must be filled in, as on every other required field.
+    final label = field.isRequired
+        ? '${field.label} *'
+        : '${field.label} (optional)';
     if (field.fieldType == MarketplaceFieldType.select) {
       return SelectField<String>(
         key: ValueKey('marketplace-field-${field.key}'),
