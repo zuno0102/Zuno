@@ -36,6 +36,26 @@ origin  https://github.com/zuno0102/Zuno.git
 | Android APK (GitHub) | release `v<version>` on zuno0102/Zuno, marked **Latest**. Always-newest download link: **https://github.com/zuno0102/Zuno/releases/latest/download/zuno.apk** |
 | Commit author | `zuno0102 <342959199+zuno0102@users.noreply.github.com>` (`git config user.name/user.email` in this repo) |
 | Database (Neon) | PostgreSQL; schema changes go out with `dotnet ef database update` |
+| Super Admin website | **A separate project.** Branch **`Zuno_Admin`**, code in `admin-web/`, Vercel project `zuno-admin` → **https://zuno-admin-three.vercel.app**. Shipped only by `.\deploy-admin.ps1` (see below), never by `deploy.ps1`. |
+
+**No Vercel project builds from GitHub.** Vercel cannot build this repo (Flutter, and the admin lives
+in a sub-folder), and a GitHub build once replaced the admin site with a 404. The root `vercel.json`
+turns GitHub builds off (`"git": { "deploymentEnabled": false }`); both sites are deployed by the
+scripts from the right folder.
+
+### The Super Admin website: its own branch and deploy
+
+| | App | Super Admin |
+|---|---|---|
+| Branch | `Zuno_Dev` → `main` | `Zuno_Admin` |
+| Deploy | `.\deploy.ps1` | `.\deploy-admin.ps1` |
+| Live | Render servers, `zuno` website, APK | `zuno-admin` website |
+
+To change the admin: `git switch Zuno_Admin`, edit `admin-web/`, then
+`.\deploy-admin.ps1 -Message "what changed"`. It commits `admin-web/`, pushes `Zuno_Admin` and
+deploys `admin-web/` exactly as that branch holds it. The servers accept the admin site only from
+the address in `Cors:AdminOrigins` (each server's `appsettings.json`) — if the admin address ever
+changes, change it there and ship the servers with `deploy.ps1`.
 
 ### Deploy with one command
 

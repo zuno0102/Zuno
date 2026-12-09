@@ -9,7 +9,7 @@ class AppConstants {
   static const String logoAsset = 'assets/brand/zuno_logo.png';
 
   /// Where Super Admin work is done: a separate website, never inside the app.
-  static const String adminWebsiteUrl = 'https://zuno-admin.vercel.app';
+  static const String adminWebsiteUrl = 'https://zuno-admin-three.vercel.app';
 
   /// Shown when a Super Admin signs in to the app: their sign-in needs a two-step code, which only
   /// the admin website asks for.

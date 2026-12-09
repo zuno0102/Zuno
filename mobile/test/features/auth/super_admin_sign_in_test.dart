@@ -42,7 +42,7 @@ void main() {
             isA<AppException>().having(
               (e) => e.message,
               'message',
-              'This is a Super Admin account. Use the admin website: https://zuno-admin.vercel.app',
+              'This is a Super Admin account. Use the admin website: https://zuno-admin-three.vercel.app',
             ),
           ),
         );

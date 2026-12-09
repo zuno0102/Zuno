@@ -11,8 +11,8 @@
     4. Pushes Zuno_Dev, then fast-forwards main to it.
     5. Render - if backend/ or render.yaml changed, triggers a deploy through the deploy hook.
     6. Vercel - if mobile/ changed, rebuilds the web app against the live API and deploys it.
-       Admin  - if admin-web/ changed, deploys the Super Admin site to its own Vercel project
-                (zuno-admin; VERCEL_ADMIN_PROJECT in .env.deploy to change it).
+       The Super Admin site is a separate project: its own branch (Zuno_Admin) and its own
+       deploy, deploy-admin.ps1. This script never touches it.
     7. APK    - if the app changed, builds the Android APK against the live API and publishes it
                 as a GitHub release (tag v<version> from mobile/pubspec.yaml), marked Latest. The
                 same file is also uploaded as zuno.apk, so this link always gives the newest:
@@ -107,10 +107,11 @@ $migrationsChanged = -not $SkipMigrations -and [bool]($changed -match '^backend/
 $backendChanged = $Force -or [bool]($changed -match '^(backend/|render\.yaml$)')
 $webChanged = $Force -or [bool]($changed -match '^mobile/(lib|web|assets)/|^mobile/pubspec\.(yaml|lock)$')
 $apkChanged = -not $SkipApk -and ($Force -or [bool]($changed -match '^mobile/(lib|assets|android)/|^mobile/pubspec\.(yaml|lock)$'))
-$adminChanged = $Force -or [bool]($changed -match '^admin-web/')
-
-Write-Host ("Changed files: {0}  |  Neon migrations: {1}  |  Render: {2}  |  Vercel: {3}  |  Admin site: {4}  |  APK: {5}" -f `
-    $changed.Count, $migrationsChanged, $backendChanged, $webChanged, $adminChanged, $apkChanged)
+Write-Host ("Changed files: {0}  |  Neon migrations: {1}  |  Render: {2}  |  Vercel: {3}  |  APK: {4}" -f `
+    $changed.Count, $migrationsChanged, $backendChanged, $webChanged, $apkChanged)
+if ([bool]($changed -match '^admin-web/')) {
+    Write-Host 'admin-web/ changed: the admin ships from its own branch with deploy-admin.ps1.' -ForegroundColor Yellow
+}
 
 # Checked before anything is pushed, so a deploy never stops half-way for want of a sign-in.
 if ($apkChanged) {
@@ -183,27 +184,7 @@ if ($webChanged) {
 }
 
 # ---- 6b. Super Admin site ------------------------------------------------------------------------
-# Its own Vercel project, apart from the app's website: plain files, nothing to build. The servers
-# accept it through Cors:AdminOrigins (appsettings.json), so its address must match the one there.
-if ($adminChanged) {
-    Step 'Vercel: deploying the Super Admin site'
-    Push-Location (Join-Path $Root 'admin-web')
-    try {
-        $adminProject = if ($Settings.VERCEL_ADMIN_PROJECT) { $Settings.VERCEL_ADMIN_PROJECT } else { 'zuno-admin' }
-        $adminArgs = @()
-        if ($Settings.VERCEL_TOKEN) { $adminArgs += @('--token', $Settings.VERCEL_TOKEN) }
-        if ($Settings.VERCEL_SCOPE) { $adminArgs += @('--scope', $Settings.VERCEL_SCOPE) }
-        $linked = Get-Content '.vercel/project.json' -ErrorAction SilentlyContinue | ConvertFrom-Json
-        if ($linked.projectName -ne $adminProject) {
-            vercel link --yes --project $adminProject @adminArgs; Run 'vercel link (admin)'
-        }
-        Remove-Item '.env.local' -ErrorAction SilentlyContinue
-        vercel deploy --prod --yes @adminArgs; Run 'vercel deploy (admin)'
-        Write-Host "Admin site: https://$adminProject.vercel.app (if Vercel gave it another address, put that in Cors:AdminOrigins)."
-    } finally {
-        Pop-Location
-    }
-}
+# Not here: the admin is its own project, shipped from the Zuno_Admin branch by deploy-admin.ps1.
 
 # ---- 7. Android APK ------------------------------------------------------------------------------
 if ($apkChanged) {
